@@ -7,7 +7,7 @@
 
         @if ($instrument === null)
             <details class="border-t border-line pt-2" @if($errors->hasAny(['initial_price', 'initial_price_date'])) open @endif>
-                <summary class="fold flex min-h-11 items-center gap-2 text-sm font-semibold text-brand">
+                <summary class="fold -mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand">
                     Aggiungi una quotazione iniziale <x-ui.icon name="chevron" class="fold-icon size-4" />
                 </summary>
                 <div class="grid gap-4 py-2 sm:grid-cols-2">

@@ -7,7 +7,7 @@
 
 @if ($investment)
     <details>
-        <summary class="fold grid min-h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 hover:bg-canvas sm:px-6">
+        <summary class="fold grid min-h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 sm:px-6">
             <span class="font-semibold capitalize">{{ $month }}</span>
             <span class="text-right text-sm tabular-nums">
                 @if ($investment->purchased_quantity === 0)
@@ -19,7 +19,7 @@
             </span>
             <x-ui.icon name="chevron" class="fold-icon size-4 text-brand" />
         </summary>
-        <div class="border-t border-line bg-canvas px-4 py-4 sm:px-6">
+        <div class="border-t border-line bg-surface px-4 py-4 sm:px-6">
             <dl class="grid grid-cols-2 gap-x-3 gap-y-4 text-sm sm:grid-cols-3">
                 <div><dt class="text-muted">Prezzo per quota</dt><dd class="font-semibold break-words tabular-nums">{{ \App\Support\Decimal::formatUnitPriceForDisplay($investment->unit_price) }} €</dd></div>
                 <div><dt class="text-muted">Data del prezzo</dt><dd class="font-semibold">{{ $investment->price_date->locale('it')->translatedFormat('j M Y') }}</dd></div>

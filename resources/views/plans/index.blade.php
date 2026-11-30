@@ -15,10 +15,10 @@
         @if ($closedPlans->isNotEmpty())
             <section id="piani-chiusi" class="section-space scroll-mt-5" aria-labelledby="closed-title">
                 <h2 id="closed-title" class="section-title">PAC chiusi</h2>
-                <ul class="panel divide-y divide-line" role="list">
+                <ul class="panel divide-y divide-line overflow-clip" role="list">
                     @foreach ($closedPlans as $item)
                         <li>
-                            <a href="{{ route('plans.show', ['plan' => $item]) }}" class="flex min-h-14 items-center justify-between gap-4 rounded-lg px-4 py-3 hover:bg-canvas sm:px-6">
+                            <a href="{{ route('plans.show', ['plan' => $item]) }}" class="panel-row-link flex min-h-14 items-center justify-between gap-4 px-4 py-3 sm:px-6">
                                 <span class="min-w-0">
                                     <span class="block font-semibold break-words">{{ $item->instrument->ticker }}</span>
                                     <span class="block text-sm text-muted">{{ $item->instrument->name }}</span>

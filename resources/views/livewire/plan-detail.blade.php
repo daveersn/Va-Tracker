@@ -1,6 +1,6 @@
 @php
     use App\Support\Decimal;
-    $month = \Illuminate\Support\Carbon::parse($period)->locale('it')->translatedFormat('F Y');
+    $month = \Illuminate\Support\Carbon::parse($period)->locale('it');
     $monthStatus = match (true) {
         ! $active => 'closed',
         $latestInvestment?->period->toDateString() === $period => 'recorded',
@@ -12,21 +12,26 @@
 @endphp
 
 <div>
-    <x-ui.page-heading :title="$plan->instrument->ticker" :subtitle="$plan->instrument->name.' · +'.Decimal::formatEuro((int) $plan->getRawOriginal('monthly_increment')).' al mese'" :back="route('plans.index')" back-label="Tutti i PAC" />
+    <x-ui.page-heading :title="$plan->instrument->ticker" :subtitle="$plan->instrument->name" :back="route('plans.index')" back-label="Tutti i PAC" />
 
     <div class="space-y-6 sm:space-y-8">
         <x-ui.form-errors />
-        <section class="panel panel-pad grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="current-month">
-            <div>
-                <h2 id="current-month" class="section-title capitalize">
-                    {{ $active ? $month : 'PAC chiuso' }}
+        <section class="panel panel-pad flex flex-wrap items-center gap-3 sm:gap-4" aria-labelledby="current-month">
+            <div class="min-w-0 flex-1">
+                <h2 id="current-month" class="section-title">
+                    @if ($active)
+                        <time datetime="{{ $month->format('Y-m') }}" class="capitalize">{{ $month->translatedFormat('F Y') }}</time>
+                    @else
+                        PAC chiuso
+                    @endif
                 </h2>
-                @if ($active)
-                    <x-ui.month-status :status="$monthStatus" class="mt-2" />
-                @elseif ($plan->closed_period)
-                    <p class="mt-1 text-sm text-muted">Ultimo mese: {{ $plan->closed_period->locale('it')->translatedFormat('F Y') }}</p>
+                @if (!$active && $plan->closed_period)
+                    <p class="mt-1 text-sm text-muted">Ultimo mese <time datetime="{{ $plan->closed_period->format('Y-m') }}">{{ $plan->closed_period->locale('it')->translatedFormat('F Y') }}</time></p>
                 @endif
             </div>
+            @if ($active)
+                <x-ui.month-status :status="$monthStatus" class="text-right text-sm" />
+            @endif
             @if ($canRecord)
                 <x-ui.button :href="route('investments.create', ['plan' => $plan])" class="w-full sm:w-auto">Calcola questo mese <x-ui.icon name="arrow-right" class="size-4" /></x-ui.button>
             @elseif ($plan->successor)
@@ -43,21 +48,31 @@
                         <dd class="metric mt-1 break-words">{{ $marketValue === null ? 'Non disponibile' : Decimal::formatEuro($marketValue) }}</dd>
                     </div>
                     @if ($target !== null)
-                        <div class="min-w-0 w-fit max-w-full rounded-lg border border-forecast-line bg-forecast-soft px-3 py-2 text-forecast-ink sm:text-right">
-                            <dt class="text-sm">{{ $active ? 'Obiettivo del mese' : 'Obiettivo alla chiusura' }}</dt>
+                        <div class="min-w-0 w-fit max-w-full rounded-lg border border-progress-line bg-progress-soft px-3 py-2 text-progress-ink sm:text-right">
+                            <dt class="text-sm font-medium">{{ $active ? 'Obiettivo del mese' : 'Obiettivo alla chiusura' }}</dt>
                             <dd class="mt-1 text-xl font-semibold break-words tabular-nums">{{ Decimal::formatEuro($target) }}</dd>
                         </div>
                     @endif
                 </dl>
                 @if ($comparisonScale)
-                    <div class="relative my-5 h-2.5 rounded-full bg-forecast-soft" aria-hidden="true">
-                        <div class="h-2.5 rounded-full bg-forecast-ink" style="width: {{ $marketValue / $comparisonScale * 100 }}%"></div>
-                        <div class="absolute top-[-3px] h-4 w-1.5 -translate-x-1/2 border-x-2 border-surface bg-forecast-ink" style="left: {{ $target / $comparisonScale * 100 }}%"></div>
+                    <div class="relative my-5 h-2.5 rounded-full bg-progress-soft" aria-hidden="true">
+                        <div class="h-2.5 rounded-full bg-progress-fill" style="width: {{ $marketValue / $comparisonScale * 100 }}%"></div>
+                        <div class="absolute top-[-3px] h-4 w-1.5 -translate-x-1/2 border-x-2 border-surface bg-progress-ink" style="left: {{ $target / $comparisonScale * 100 }}%"></div>
                     </div>
                 @endif
-                <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
-                    <div><dt class="text-muted">Quote possedute</dt><dd class="mt-1 font-semibold tabular-nums">{{ $plan->quantity() }}</dd></div>
-                    <div><dt class="text-muted">Capitale investito</dt><dd class="mt-1 font-semibold break-words tabular-nums">{{ Decimal::formatEuro($plan->investedAmount()) }}</dd></div>
+                <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm sm:grid-cols-3">
+                    <div class="flex min-w-0 flex-col justify-between gap-1">
+                        <dt class="text-muted">Capitale investito</dt>
+                        <dd class="text-base font-semibold break-words tabular-nums">{{ Decimal::formatEuro($plan->investedAmount()) }}</dd>
+                    </div>
+                    <div class="flex min-w-0 flex-col justify-between gap-1">
+                        <dt class="text-muted">Aumento obiettivo</dt>
+                        <dd class="text-base font-semibold break-words tabular-nums">+{{ Decimal::formatEuro((int) $plan->getRawOriginal('monthly_increment')) }} <span class="text-sm font-normal text-muted">/mese</span></dd>
+                    </div>
+                    <div class="flex min-w-0 flex-col justify-between gap-1">
+                        <dt class="text-muted">Quote possedute</dt>
+                        <dd class="text-base font-semibold break-words tabular-nums">{{ $plan->quantity() }}</dd>
+                    </div>
                 </dl>
             </section>
 
@@ -92,13 +107,13 @@
             @if ($historyRows === [])
                 <p class="panel panel-pad text-muted">Lo storico comparirà con la prima registrazione.</p>
             @else
-                <div class="panel divide-y divide-line">
+                <div class="panel divide-y divide-line overflow-clip">
                     @foreach (array_slice($historyRows, 0, 5) as $row)
                         <x-ui.investment-history-row :$row :$plan :opening-period="$plan->opening_period?->format('Y-m')" :is-latest="$row['investment']?->id === $investmentId" :can-manage="$active && $investmentId !== null" />
                     @endforeach
                     @if (count($historyRows) > 5)
                         <details>
-                            <summary class="fold flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-brand hover:bg-canvas sm:px-6">
+                            <summary class="fold flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-brand sm:px-6">
                                 Mostra i mesi precedenti <x-ui.icon name="chevron" class="fold-icon size-4" />
                             </summary>
                             <div class="divide-y divide-line border-t border-line">
@@ -118,13 +133,12 @@
         </section>
 
         <details class="panel">
-            <summary class="fold flex min-h-14 items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold hover:bg-canvas sm:px-6">
+            <summary class="fold flex min-h-14 items-center justify-between gap-3 px-4 py-3 font-semibold sm:px-6">
                 Informazioni e gestione del PAC <x-ui.icon name="chevron" class="fold-icon size-4 text-brand" />
             </summary>
-            <div class="space-y-4 border-t border-line p-4 sm:p-6">
-                <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+            <div class="space-y-4 border-t border-line bg-surface p-4 sm:p-6">
+                <dl class="grid grid-cols-2 gap-4 text-sm">
                     <div><dt class="text-muted">Inizio del PAC</dt><dd class="mt-1 font-semibold capitalize">{{ $plan->start_period->locale('it')->translatedFormat('F Y') }}</dd></div>
-                    <div><dt class="text-muted">Aumento dell’obiettivo al mese</dt><dd class="mt-1 font-semibold tabular-nums">{{ Decimal::formatEuro((int) $plan->getRawOriginal('monthly_increment')) }}</dd></div>
                     <div><dt class="text-muted">Liquidità virtuale</dt><dd class="mt-1 font-semibold tabular-nums">{{ Decimal::formatEuro($plan->virtualLiquidity()) }}</dd></div>
                 </dl>
                 <div class="flex flex-wrap gap-2">

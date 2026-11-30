@@ -1,33 +1,57 @@
 @props(['positions'])
 
-<div class="panel divide-y divide-line">
+<ul class="panel divide-y divide-line overflow-clip" role="list">
     @foreach ($positions as $position)
-        @php($item = $position['plan'])
-        <article class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-4 sm:px-6">
-            <div class="min-w-0">
-                <a href="{{ route('plans.show', ['plan' => $item]) }}" class="inline-flex min-h-11 max-w-full items-center rounded-sm text-lg font-bold text-ink hover:text-brand hover:underline">
-                    <span class="break-all">{{ $item->instrument->ticker }}</span>
-                </a>
-                <p class="text-sm text-muted">{{ $item->instrument->name }}</p>
-            </div>
-            <x-ui.month-status :status="$position['monthStatus']" class="justify-self-end text-right" />
-            <dl class="flex min-w-0 flex-wrap gap-x-5 gap-y-1 text-sm sm:col-start-1">
-                <div class="flex items-baseline gap-1.5">
-                    <dt class="text-muted">Valore</dt>
-                    <dd class="font-semibold tabular-nums">{{ $position['marketValue'] === null ? 'Non disponibile' : \App\Support\Decimal::formatEuro($position['marketValue']) }}</dd>
-                </div>
-                @if ($position['target'] !== null)
-                    <div class="flex items-baseline gap-1.5 text-forecast-ink">
-                        <dt>Obiettivo</dt>
-                        <dd class="font-semibold tabular-nums">{{ \App\Support\Decimal::formatEuro($position['target']) }}</dd>
+        @php
+            $item = $position['plan'];
+            $status = $position['monthStatus'];
+            $latestInvestment = $status === 'recorded' ? $item->latestInvestment : null;
+            $statusLabel = match ($status) {
+                'pending' => 'Mese da registrare',
+                'recorded' => 'Mese registrato',
+                default => null,
+            };
+        @endphp
+        <li>
+            <a href="{{ route('plans.show', ['plan' => $item]) }}"
+                aria-labelledby="active-plan-{{ $item->id }}" aria-describedby="active-plan-status-{{ $item->id }}"
+                class="panel-row-link grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+                <div class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-5">
+                    <div class="min-w-0 space-y-2">
+                        <div id="active-plan-{{ $item->id }}">
+                            <span class="block text-lg font-bold break-words">{{ $item->instrument->ticker }}</span>
+                            <span class="block text-sm break-words text-muted">{{ $item->instrument->name }}</span>
+                        </div>
+                        <dl class="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                            <div class="flex min-w-0 items-baseline gap-1.5">
+                                <dt class="text-muted">Valore</dt>
+                                <dd class="min-w-0 font-semibold break-words tabular-nums">{{ $position['marketValue'] === null ? 'Non disponibile' : \App\Support\Decimal::formatEuro($position['marketValue']) }}</dd>
+                            </div>
+                            @if ($position['target'] !== null)
+                                <div class="flex min-w-0 items-baseline gap-1.5 text-forecast-ink">
+                                    <dt>Obiettivo</dt>
+                                    <dd class="min-w-0 font-semibold break-words tabular-nums">{{ \App\Support\Decimal::formatEuro($position['target']) }}</dd>
+                                </div>
+                            @endif
+                        </dl>
                     </div>
-                @endif
-            </dl>
-            @if ($position['canRecord'])
-                <x-ui.button :href="route('investments.create', ['plan' => $item])" variant="secondary" class="col-span-2 w-full sm:col-span-1 sm:w-auto" :aria-label="'Calcola questo mese per '.$item->instrument->ticker">
-                    Calcola <x-ui.icon name="arrow-right" class="size-4" />
-                </x-ui.button>
-            @endif
-        </article>
+                    <div id="active-plan-status-{{ $item->id }}" class="min-w-0 sm:text-right">
+                        <x-ui.month-status :$status :label="$statusLabel" />
+                        @if ($latestInvestment)
+                            <p class="mt-1 text-sm text-muted">
+                                <time datetime="{{ $latestInvestment->period->format('Y-m') }}" class="capitalize">{{ $latestInvestment->period->locale('it')->translatedFormat('F') }}</time>
+                                <span aria-hidden="true">·</span>
+                                @if ($latestInvestment->purchased_quantity > 0)
+                                    <span class="font-semibold text-ink tabular-nums">{{ \App\Support\Decimal::formatEuro((int) $latestInvestment->getRawOriginal('purchased_amount')) }}</span>
+                                @else
+                                    Nessun acquisto
+                                @endif
+                            </p>
+                        @endif
+                    </div>
+                </div>
+                <x-ui.icon name="arrow-right" class="size-4 text-brand" />
+            </a>
+        </li>
     @endforeach
-</div>
+</ul>

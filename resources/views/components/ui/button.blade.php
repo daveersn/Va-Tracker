@@ -4,7 +4,6 @@
     $classes = [
         'primary' => 'button-primary',
         'secondary' => 'button-secondary',
-        'quiet' => 'button-quiet',
         'danger' => 'button-danger',
     ];
 @endphp

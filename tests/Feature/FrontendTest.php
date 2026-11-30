@@ -109,6 +109,10 @@ it('keeps private plans and recordings off other accounts and unrelated URLs', f
 it('previews the price, updates the actual amount and records the confirmed quantity', function () {
     $plan = Plan::factory()->create(['start_period' => '2026-11-01']);
     $this->actingAs($plan->user)->get(route('investments.create', $plan))->assertOk()->assertSee('Mese da registrare');
+    $this->get(route('plans.index'))->assertOk()
+        ->assertSee(route('plans.show', $plan))
+        ->assertSee('Mese da registrare')
+        ->assertDontSee(route('investments.create', $plan));
 
     $form = Livewire::test(InvestmentForm::class, ['plan' => $plan])
         ->call('save')->assertHasErrors('expected_fingerprint')
@@ -128,6 +132,7 @@ it('previews the price, updates the actual amount and records the confirmed quan
 
     $this->assertDatabaseHas('investments', ['plan_id' => $plan->id, 'purchased_quantity' => 13, 'purchased_amount' => 68250]);
     $this->get(route('plans.show', $plan))->assertOk()->assertSee('Registrazione salvata.')->assertSee('Registrato');
+    $this->get(route('plans.index'))->assertOk()->assertSee('Mese registrato')->assertSee('682,50 €');
 });
 
 it('supports a fresh preview and a confirmed month with zero purchases', function () {
@@ -146,6 +151,7 @@ it('supports a fresh preview and a confirmed month with zero purchases', functio
         ->call('save')->assertHasNoErrors()->assertRedirect(route('plans.show', $plan));
 
     $this->assertDatabaseHas('investments', ['plan_id' => $plan->id, 'purchased_quantity' => 0]);
+    $this->get(route('plans.index'))->assertOk()->assertSee('Mese registrato')->assertSee('Nessun acquisto');
 });
 
 it('corrects and deletes the latest record through the web components', function () {

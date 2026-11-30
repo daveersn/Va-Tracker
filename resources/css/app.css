@@ -16,7 +16,6 @@
     --color-brand: #244ba9;
     --color-brand-hover: #1a3984;
     --color-brand-soft: #eaf0fd;
-    --color-brand-line: #cbd8f1;
     --color-rail: #292e37;
     --color-rail-ink: #ffffff;
     --color-rail-muted: #e0e4ea;
@@ -24,9 +23,14 @@
     --color-forecast-ink: #87452e;
     --color-forecast-soft: #f6e8df;
     --color-forecast-line: #e7cdbf;
+    --color-progress-ink: #14543d;
+    --color-progress-fill: #198454;
+    --color-progress-soft: #e5f5ec;
+    --color-progress-line: #b8dec9;
     --color-amber-ink: #795016;
     --color-amber-soft: #fff1d6;
     --color-danger: #9b342c;
+    --color-danger-hover: #7e2823;
     --color-danger-soft: #fdf0ed;
     --shadow-panel: 0 1px 2px rgb(41 46 55 / 0.04), 0 6px 16px -10px rgb(41 46 55 / 0.22);
     --shadow-raised: 0 2px 4px rgb(41 46 55 / 0.04), 0 14px 32px -12px rgb(41 46 55 / 0.22);
@@ -66,6 +70,7 @@
     .section-title { @apply text-xl leading-tight font-semibold tracking-[-0.024em] sm:text-[1.375rem]; }
     .section-space { @apply space-y-5 sm:space-y-6; }
     .panel { @apply rounded-2xl border border-line bg-surface shadow-panel; }
+    details.panel { @apply overflow-clip; }
     .panel-raised { @apply shadow-raised; }
     .panel-pad { @apply p-5 sm:p-7; }
     .amount-well {
@@ -74,17 +79,20 @@
 
     .metric { @apply text-[1.75rem] leading-tight font-semibold tracking-[-0.028em] tabular-nums sm:text-[2.125rem]; }
     .text-link { @apply inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-brand underline decoration-brand/35 underline-offset-4 transition-colors duration-150 hover:text-brand-hover hover:decoration-brand motion-reduce:transition-none; }
-    .button { @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2.5 text-center text-sm leading-tight font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 ease-feedback disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none motion-reduce:transition-none; }
-    .button-primary { @apply bg-brand text-white shadow-action; }
+    .button { @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2.5 text-center text-sm leading-tight font-semibold text-white transition-[background-color,border-color,color,box-shadow] duration-150 ease-feedback motion-reduce:transition-none; }
+    .button:disabled { @apply cursor-not-allowed bg-muted shadow-none; }
+    .button-primary { @apply bg-brand shadow-action; }
     .button-primary:not(:disabled) { @apply hover:bg-brand-hover active:bg-brand-hover active:shadow-none; }
-    .button-secondary { @apply border-field bg-white text-ink hover:border-brand hover:bg-brand-soft active:bg-brand-line; }
-    .button-danger { @apply border-danger/45 bg-white text-danger hover:bg-danger-soft active:border-danger; }
-    .button-quiet { @apply text-brand hover:bg-brand-soft active:bg-brand-line; }
+    .button-secondary { @apply bg-rail-active; }
+    .button-secondary:not(:disabled) { @apply hover:bg-rail active:bg-ink; }
+    .button-danger { @apply bg-danger; }
+    .button-danger:not(:disabled) { @apply hover:bg-danger-hover active:bg-danger-hover; }
     .field { @apply block min-h-12 w-full min-w-0 rounded-lg border border-field bg-white px-3.5 py-2.5 text-base text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted hover:border-brand focus:border-brand focus:ring-2 focus:ring-brand/30 disabled:cursor-not-allowed disabled:bg-canvas motion-reduce:transition-none; }
     .field[aria-invalid="true"] { @apply border-danger focus:ring-danger/30; }
     .form-label { @apply block text-sm font-semibold text-ink; }
     .badge { @apply inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs leading-snug font-semibold; }
     .fold { @apply list-none [&::-webkit-details-marker]:hidden; }
+    .fold, .panel-row-link { @apply bg-surface hover:bg-brand-soft focus-visible:-outline-offset-2; }
     .fold-icon { @apply transition-transform duration-150 ease-feedback motion-reduce:transition-none; }
     details[open] > summary .fold-icon { transform: rotate(180deg); }
     .action-arrow { @apply transition-transform duration-150 ease-feedback motion-reduce:transition-none; }

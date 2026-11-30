@@ -21,7 +21,7 @@ VA Tracker usa Laravel per il dominio dei PAC, le Actions e la persistenza. Blad
 
 Il provider Livewire è registrato in `bootstrap/providers.php`. I provider Filament restano esclusi dalla discovery. Il layout e i componenti condivisi si trovano in `resources/views/components`. Il tema in `resources/css/app.css` centralizza tipografia, colori e stati interattivi. I componenti Livewire usano le Actions e i servizi PHP del dominio e condividono la sessione Laravel.
 
-La palette usa il cobalto (`#244ba9`) per azioni, collegamenti e focus, il rame (`#87452e` su `#f6e8df`) per obiettivi e stime e la grafite (`#292e37`) per la navigazione. Quotazioni, capitale e importi effettivi usano il testo scuro su fondi neutri. L’ambra segnala i mesi da registrare e gli avvisi del calcolo. Le ombre separano i pannelli dal fondo. Le transizioni brevi rispettano la preferenza per il movimento ridotto.
+La palette usa il cobalto (`#244ba9`) per azioni, collegamenti e focus e la grafite (`#292e37`) per la navigazione. Il verde evidenzia l’avanzamento verso l’obiettivo nella scheda della posizione. I riepiloghi e le stime usano il fondo rame (`#f6e8df`), con testo scuro nella scheda «Calcolo del mese». Quotazioni, capitale e importi effettivi usano il testo scuro su fondi neutri. L’ambra segnala i mesi da registrare e gli avvisi del calcolo. Le ombre separano i pannelli dal fondo. Le transizioni brevi rispettano la preferenza per il movimento ridotto.
 
 ## 2. Operazioni applicative
 
