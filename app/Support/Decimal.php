@@ -40,6 +40,13 @@ final class Decimal
         return self::format($micros, 1_000_000, 6, true);
     }
 
+    public static function formatUnitPriceForDisplay(string $price): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', $price, 2), 2, '');
+
+        return $whole.','.str_pad($fraction, 2, '0');
+    }
+
     public static function roundMoney(int $micros): int
     {
         $rounded = intdiv($micros, 10_000);

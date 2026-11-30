@@ -228,7 +228,7 @@ Titolo, incremento mensile e mese di inizio sono obbligatori. L'incremento deve 
 
 ### Importazione dello storico (fase successiva, esclusa dall'MVP)
 
-L'importazione non sarà implementata nel primo MVP. La scelta dell'importer nativo di Filament con colonne mappabili e le personalizzazioni discusse restano un riferimento per quando si riprenderà questa funzionalità, senza richiedere ora di completarne la progettazione. Il perimetro inizialmente proposto prevede l'avvio dal dettaglio di un PAC attivo senza rilevazioni, rispettando l'eventuale saldo di apertura.
+L'importazione non sarà implementata nel primo MVP. Per una fase successiva si è discusso un CSV con colonne mappabili; la tecnologia d'implementazione resta da scegliere. Il perimetro inizialmente proposto prevede l'avvio per un PAC attivo senza rilevazioni, rispettando l'eventuale saldo di apertura.
 
 Il formato iniziale è CSV, esportabile dal foglio Excel esistente; non è imposto un modello con intestazioni fisse. Dopo il caricamento l'utente associa le colonne del file a periodo (mese e anno), prezzo unitario, data del prezzo e quote effettivamente acquistate. Il PAC e il titolo derivano dal contesto della schermata.
 
@@ -333,11 +333,11 @@ Il backup tecnico del database resta distinto da queste funzionalità applicativ
 
 Il primo MVP comprende l'inserimento manuale delle rilevazioni e l'avvio dei PAC da zero o con saldo iniziale, con dashboard e dettaglio del PAC definiti nella sezione 7. Importazione, esportazione e ripristino dei dati tramite l'applicazione sono rimandati dopo l'MVP, insieme alla definizione dei relativi formati. Le indicazioni sull'importazione nella sezione 8 non sono requisiti da implementare per il primo MVP.
 
-La fase attuale documenta funzionamento, schema fisico e flussi applicativi concordati dell'MVP, con lo [stack tecnico](stack-tecnico.md): applicazione locale con Herd, Filament con tema dedicato e SQLite iniziale, con possibile passaggio a MySQL in presenza di limiti concreti. Il dominio PAC e le schermate sono implementati con test automatici sui calcoli, sui vincoli e sui flussi applicativi. La verifica dell’interfaccia locale usa il browser integrato. Collegamenti a broker, esecuzione automatica di ordini e quotazioni automatiche non sono stati concordati.
+La fase attuale documenta funzionamento, schema fisico e flussi applicativi concordati dell'MVP, con lo [stack tecnico](stack-tecnico.md): backend Laravel PHP, SQLite in locale e MySQL in produzione. Il dominio PAC e le operazioni applicative sono implementati con test automatici sui calcoli, sui vincoli e sui flussi. Collegamenti a broker, esecuzione automatica di ordini e quotazioni automatiche non sono stati concordati.
 
 ## 13. Flussi applicativi dell'MVP
 
-Ogni flusso corrisponde a un'operazione applicativa distinta. L'interfaccia Filament gestisce la sequenza delle schermate e gli input; le operazioni applicative verificano le regole e salvano i dati. Il medesimo calcolatore VA è usato per anteprima e salvataggio.
+Ogni flusso corrisponde a un'operazione applicativa distinta. Le operazioni verificano le regole sul server e salvano i dati. Il medesimo calcolatore VA produce i risultati usati nelle diverse fasi dell'operazione.
 
 | Flusso | Comportamento |
 | --- | --- |

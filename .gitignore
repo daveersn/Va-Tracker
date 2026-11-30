@@ -22,10 +22,6 @@
 /public/storage
 /storage/*.key
 /storage/pail
-/public/css/filament
-/public/fonts/filament
-/public/fonts-manifest.dev.json
-/public/js/filament
 /database/*.sqlite
 /database/*.sqlite-*
 /database/*.sqlite3

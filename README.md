@@ -6,22 +6,26 @@ Il progetto registra gli investimenti effettuati, calcola le quantità proposte 
 
 ## Stato del progetto
 
-Al 6 novembre 2026 sono stati concordati il funzionamento principale, lo stack tecnologico e la struttura concettuale dei dati. Lo scaffolding Laravel/Filament è presente; schema e flussi del dominio PAC sono ancora in progettazione.
+Il repository contiene il backend Laravel e l’interfaccia Blade, Livewire e Tailwind CSS. L’app permette di consultare i PAC, gestire titoli e quotazioni e registrare gli acquisti mensili con un’anteprima del calcolo.
 
 ## Documentazione
 
 - [Funzionamento concordato](docs/funzionamento.md): terminologia, calcoli, registrazioni, liquidità virtuale, avvio e prosecuzione dei PAC, vincoli sullo storico e dettagli ancora da definire.
 - [Esempi e scenari funzionali](docs/scenari.md): casi numerici e comportamenti attesi da usare come riferimento durante la progettazione e l'implementazione.
 - [Stack tecnico](docs/stack-tecnico.md): componenti, persistenza, precisione dei dati economici, convenzioni Laravel e strumenti di sviluppo.
+- [Deploy sulla VPS](docs/stack-tecnico.md#deploy-sulla-vps).
 - [Struttura dati](docs/struttura-dati.md): titolo condiviso, PAC, situazione di apertura, rilevazioni mensili e quotazioni.
 
 La specifica funzionale è il riferimento per le regole del prodotto. Gli esempi la illustrano senza introdurre regole aggiuntive.
 
+## Sviluppo
+
+Servono PHP 8.4 o successivo compatibile con Composer e Node.js 22.12 o successivo per la build. Configurare il backend con `composer setup`, poi eseguire `npm ci` e `npm run build`. Usare `vendor/bin/pest` per i test.
+
 ## Percorso di lavoro
 
-1. Completare gli eventuali dettagli funzionali rimasti aperti.
-2. Progettare lo schema dei dati e verificare le dipendenze dello stack concordato.
-3. Implementare la prima versione essenziale.
+1. Usare la specifica funzionale e lo schema dati come riferimenti per le regole del dominio.
+2. Evolvere il backend PHP mantenendo calcoli e operazioni applicative verificabili con i test.
 
 ## Riferimenti
 

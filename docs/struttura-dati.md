@@ -160,7 +160,7 @@ Per inserire un mese dimenticato occorre prima eliminare le rilevazioni successi
 
 L'importazione è esclusa dal primo MVP. I dettagli qui conservati sono un riferimento per una fase successiva e non richiedono ora modelli, tabelle o flussi dedicati all'importazione. L'MVP gestisce le rilevazioni manuali e i saldi di apertura già descritti.
 
-La scelta discussa per la futura importazione è l'importer nativo di Filament con colonne CSV mappabili. Le intestazioni del file possono essere associate a `period`, `unit_price`, `price_date` e `purchased_quantity`; `plan_id` deriva dal PAC attivo selezionato e non dal file. Il perimetro inizialmente proposto richiede un PAC senza rilevazioni e il rispetto dell'eventuale saldo di apertura.
+Per una futura importazione si è discusso un file CSV con colonne mappabili; la tecnologia d'implementazione resta da scegliere. Le intestazioni del file possono essere associate a `period`, `unit_price`, `price_date` e `purchased_quantity`; `plan_id` deriva dal PAC attivo selezionato e non dal file. Il perimetro inizialmente proposto richiede un PAC senza rilevazioni e il rispetto dell'eventuale saldo di apertura.
 
 Tutte le righe vengono validate e ordinate per periodo prima dell'anteprima. Periodi duplicati, campi richiesti mancanti e valori incompatibili con i vincoli impediscono l'importazione completa. I mesi assenti non generano rilevazioni. La data del prezzo deve essere presente per ogni riga, senza assegnare automaticamente la data odierna ai dati storici.
 
@@ -298,7 +298,7 @@ Non si aggiungono tabelle dedicate a liquidità virtuale, importazioni, esportaz
 
 Struttura concettuale, schema fisico, ticker univoco con nome libero e limiti di modifica sono confermati. L'[elenco dei flussi applicativi e i flussi dettagliati](funzionamento.md#13-flussi-applicativi-dellmvp) sono documentati nella specifica funzionale. La gestione dei titoli conserva l'ID interno anche quando si corregge il ticker e impedisce di eliminare titoli collegati a PAC. L'apertura assegna il proprietario autenticato e calcola i saldi iniziali senza creare investimenti o aggiornare la quotazione. Il salvataggio mensile verifica lo stato corrente, conserva le quote effettive dell'utente e applica rilevazione, blocco iniziale della configurazione e aggiornamento ammesso della quotazione nella stessa transazione; un'anteprima superata richiede un nuovo controllo prima del salvataggio.
 
-Tutti i flussi dell'MVP sono dettagliati nella sezione 13 della specifica funzionale. Migration, modelli, cast, calcolatore, operazioni applicative e schermate sono implementati e verificati con test sui comportamenti concordati. I cambi di incremento programmati per mesi futuri non fanno parte dell'MVP: il successore usa soltanto il passaggio immediato.
+Tutti i flussi dell'MVP sono dettagliati nella sezione 13 della specifica funzionale. Migration, modelli, cast, calcolatore e operazioni applicative sono implementati e verificati con test sui comportamenti concordati. I cambi di incremento programmati per mesi futuri non fanno parte dell'MVP: il successore usa soltanto il passaggio immediato.
 
 Importazione, esportazione e ripristino dei dati tramite l'applicazione saranno ripresi dopo l'MVP; i relativi formati e flussi non sono decisioni necessarie per implementare il primo MVP. Il backup tecnico del database resta separato dalle funzionalità applicative di esportazione e ripristino.
 
