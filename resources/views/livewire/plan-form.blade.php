@@ -9,9 +9,14 @@
 
     @if (! $successor && $instruments->isEmpty())
         <section class="form-shell panel panel-pad space-y-4">
-            <h2 class="section-title">Aggiungi il titolo del PAC</h2>
-            <p class="text-muted">Ti servirà per associare le quotazioni al piano.</p>
-            <x-ui.button :href="route('instruments.create')"><x-ui.icon name="plus" class="size-4" /> Nuovo titolo</x-ui.button>
+            @can('create', \App\Models\Instrument::class)
+                <h2 class="section-title">Aggiungi il titolo del PAC</h2>
+                <p class="text-muted">Ti servirà per associare le quotazioni al piano.</p>
+                <x-ui.button :href="route('instruments.create')"><x-ui.icon name="plus" class="size-4" /> Nuovo titolo</x-ui.button>
+            @else
+                <h2 class="section-title">Nessun titolo disponibile</h2>
+                <p class="text-muted">Un amministratore deve aggiungere il titolo prima che tu possa aprire il PAC.</p>
+            @endcan
         </section>
     @elseif ($summary === null)
         <form wire:submit="preview" class="form-shell panel panel-pad space-y-5">

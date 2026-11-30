@@ -1,12 +1,16 @@
 <x-layouts.app title="Titoli">
     <x-ui.page-heading title="Titoli">
-        <x-ui.button :href="route('instruments.create')"><x-ui.icon name="plus" class="size-4" /> Nuovo titolo</x-ui.button>
+        @can('create', \App\Models\Instrument::class)
+            <x-ui.button :href="route('instruments.create')"><x-ui.icon name="plus" class="size-4" /> Nuovo titolo</x-ui.button>
+        @endcan
     </x-ui.page-heading>
 
     @if ($instruments->isEmpty())
         <section class="panel panel-pad space-y-2">
             <h2 class="section-title">Nessun titolo nel catalogo</h2>
-            <p class="text-muted">Aggiungi un titolo per associarlo a un PAC.</p>
+            @can('create', \App\Models\Instrument::class)
+                <p class="text-muted">Aggiungi un titolo per associarlo a un PAC.</p>
+            @endcan
         </section>
     @else
         <div class="panel overflow-hidden">
@@ -32,8 +36,12 @@
                             @endif
                         </div>
                         <div class="flex flex-wrap items-center gap-x-3">
-                            <x-ui.button :href="route('quotes.edit', ['instrument' => $item])" variant="secondary" :aria-label="'Aggiorna quotazione '.$item->ticker">Aggiorna quotazione</x-ui.button>
-                            <a href="{{ route('instruments.edit', ['instrument' => $item]) }}" class="text-link" aria-label="Modifica titolo {{ $item->ticker }}">Modifica</a>
+                            @can('updateQuote', $item)
+                                <x-ui.button :href="route('quotes.edit', ['instrument' => $item])" variant="secondary" :aria-label="'Aggiorna quotazione '.$item->ticker">Aggiorna quotazione</x-ui.button>
+                            @endcan
+                            @can('update', $item)
+                                <a href="{{ route('instruments.edit', ['instrument' => $item]) }}" class="text-link" aria-label="Modifica titolo {{ $item->ticker }}">Modifica</a>
+                            @endcan
                         </div>
                     </li>
                 @endforeach

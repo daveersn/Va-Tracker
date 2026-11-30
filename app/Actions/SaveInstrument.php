@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Decimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -20,6 +21,12 @@ class SaveInstrument
     /** @param array<string, mixed> $input */
     public function handle(User $user, array $input, ?Instrument $instrument = null): Instrument
     {
+        if ($instrument === null) {
+            Gate::forUser($user)->authorize('create', Instrument::class);
+        } else {
+            Gate::forUser($user)->authorize('update', $instrument);
+        }
+
         $ticker = strtoupper(trim((string) ($input['ticker'] ?? '')));
         $input['ticker'] = $ticker;
         $rules = [

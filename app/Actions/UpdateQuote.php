@@ -7,6 +7,7 @@ use App\Models\Instrument;
 use App\Models\User;
 use App\Support\Decimal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -16,8 +17,10 @@ class UpdateQuote
     use ValidatesVaInput;
 
     /** @param array<string, mixed> $input */
-    public function handle(User $user, Instrument $instrument, array $input, string $expectedFingerprint, bool $correction = false): Instrument
+    public function handle(User $user, Instrument $instrument, array $input, string $expectedFingerprint): Instrument
     {
+        Gate::forUser($user)->authorize('updateQuote', $instrument);
+
         $data = $this->validate($input, [
             'unit_price' => ['required', 'string'],
             'price_date' => ['required', 'date_format:Y-m-d'],
@@ -28,8 +31,8 @@ class UpdateQuote
         $price = $this->price($data['unit_price'], 'unit_price');
         $date = $this->date($data['price_date'], 'price_date');
 
-        return DB::transaction(function () use ($instrument, $expectedFingerprint, $correction, $price, $date): Instrument {
-            $current = Instrument::query()->find($instrument->getKey());
+        return DB::transaction(function () use ($instrument, $expectedFingerprint, $price, $date): Instrument {
+            $current = Instrument::query()->lockForUpdate()->find($instrument->getKey());
 
             if (! $current) {
                 throw ValidationException::withMessages(['instrument' => 'Il titolo non è più disponibile.']);
@@ -41,8 +44,8 @@ class UpdateQuote
 
             $currentDate = $current->latest_price_date?->toDateString();
 
-            if (! $correction && $currentDate !== null && $date < $currentDate) {
-                throw ValidationException::withMessages(['price_date' => 'La data è precedente alla quotazione corrente. Usa la correzione esplicita per correggerla.']);
+            if ($currentDate !== null && $date < $currentDate) {
+                throw ValidationException::withMessages(['price_date' => 'Scegli una data uguale o successiva a quella della quotazione corrente.']);
             }
 
             $current->latest_price = Decimal::formatPrice($price);

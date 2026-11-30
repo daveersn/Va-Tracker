@@ -17,15 +17,8 @@
         @enderror
         <div class="grid gap-4 sm:grid-cols-2">
             <x-ui.field name="unit_price" label="Prezzo per quota in euro" wire:model="unit_price" inputmode="decimal" suffix="€" required />
-            <x-ui.field name="price_date" label="Data del prezzo" type="date" wire:model="price_date" required />
+            <x-ui.field name="price_date" label="Data del prezzo" type="date" wire:model="price_date" :min="$instrument->latest_price_date?->toDateString()" required />
         </div>
-
-        @if ($instrument->latest_price !== null)
-            <label class="flex min-h-11 w-fit items-center gap-2 rounded-md text-sm text-muted">
-                <input type="checkbox" class="size-4 accent-brand" wire:model="correction">
-                Sto correggendo una quotazione precedente
-            </label>
-        @endif
 
         <div class="form-footer">
             <a href="{{ $returnUrl }}" class="text-link order-last justify-center sm:order-first">Annulla</a>

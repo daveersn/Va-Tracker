@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Instrument;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -14,6 +15,8 @@ class DeleteInstrument
 
     public function handle(User $user, Instrument $instrument): void
     {
+        Gate::forUser($user)->authorize('delete', $instrument);
+
         DB::transaction(function () use ($instrument): void {
             $current = Instrument::query()->find($instrument->getKey());
 

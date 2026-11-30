@@ -127,7 +127,7 @@ Aggiornando soltanto il prezzo a 140 euro, il valore indicativo diventa 2.800 eu
 
 Un titolo conserva una quotazione corrente di 100 euro al 10 novembre 2026. Una nuova rilevazione con prezzo di 100,50 euro nella stessa data aggiorna automaticamente la quotazione corrente a 100,50 euro, senza conferma aggiuntiva e senza modificare i prezzi degli investimenti precedenti. Una nuova rilevazione riferita a una data del prezzo del 9 novembre conserva quel prezzo soltanto nel proprio storico, senza sostituire la quotazione del 10 novembre.
 
-Se l'utente tenta un aggiornamento ordinario del solo prezzo con data 9 novembre, l'operazione viene rifiutata perché precedente alla quotazione corrente. Se invece la data 10 novembre era stata inserita per errore, la modalità esplicita **Correggi quotazione corrente** mostra i valori prima e dopo e permette di correggerla al 9 novembre dopo conferma. Nessuna di queste operazioni modifica quantità, capitale investito, fotografie VA o liquidità virtuale.
+Se l’utente tenta di aggiornare la quotazione al 9 novembre, il modulo rifiuta la data perché precedente a quella corrente. Per correggere il prezzo dell’ultima rilevazione di un PAC attivo si usa **Correggi registrazione** nello storico mensile.
 
 Se la quotazione cambia mentre il modulo è aperto, l'app mostra il nuovo valore conservando gli input prima di applicare la modifica richiesta; non sovrascrive automaticamente il dato concorrente.
 

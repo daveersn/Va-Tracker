@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 it('creates and edits a ticker while preserving the initial six decimal quote', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $instrument = SaveInstrument::run($user, [
         'ticker' => ' swda ',
         'name' => 'World',

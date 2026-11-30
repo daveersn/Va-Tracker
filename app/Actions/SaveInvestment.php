@@ -113,7 +113,7 @@ class SaveInvestment
             }
 
             if ($currentEditing === null) {
-                $instrument = Instrument::query()->findOrFail($currentPlan->instrument_id);
+                $instrument = Instrument::query()->lockForUpdate()->findOrFail($currentPlan->instrument_id);
                 $existingQuoteDate = $instrument->latest_price_date?->toDateString();
 
                 if ($existingQuoteDate === null || $priceDate >= $existingQuoteDate) {

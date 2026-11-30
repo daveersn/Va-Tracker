@@ -6,6 +6,7 @@ use App\Actions\UpdateQuote;
 use App\Models\Instrument;
 use App\Models\Plan;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -20,8 +21,6 @@ class QuoteForm extends Component
 
     public string $price_date = '';
 
-    public bool $correction = false;
-
     #[Locked]
     public string $fingerprint;
 
@@ -30,6 +29,8 @@ class QuoteForm extends Component
 
     public function mount(Instrument $instrument): void
     {
+        Gate::authorize('updateQuote', $instrument);
+
         $this->instrument = $instrument;
         $this->price_date = today()->toDateString();
         $this->fingerprint = UpdateQuote::fingerprint($instrument);
@@ -47,7 +48,7 @@ class QuoteForm extends Component
             UpdateQuote::run(auth()->user(), $this->instrument, [
                 'unit_price' => str_replace(',', '.', trim($this->unit_price)),
                 'price_date' => $this->price_date,
-            ], $this->fingerprint, $this->correction);
+            ], $this->fingerprint);
         } catch (ValidationException $exception) {
             if ($exception->validator->errors()->has('expected_fingerprint')) {
                 throw ValidationException::withMessages([

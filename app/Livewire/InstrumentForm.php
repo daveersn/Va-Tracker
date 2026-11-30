@@ -6,6 +6,7 @@ use App\Actions\DeleteInstrument;
 use App\Actions\SaveInstrument;
 use App\Models\Instrument;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -25,10 +26,16 @@ class InstrumentForm extends Component
     public function mount(?Instrument $instrument = null): void
     {
         if ($instrument?->exists) {
+            Gate::authorize('update', $instrument);
+
             $this->instrument = $instrument;
             $this->ticker = $instrument->ticker;
             $this->name = $instrument->name;
+
+            return;
         }
+
+        Gate::authorize('create', Instrument::class);
     }
 
     public function save(): void
@@ -64,7 +71,9 @@ class InstrumentForm extends Component
 
         return view('livewire.instrument-form', [
             'title' => $title,
-            'canDelete' => $this->instrument !== null && ! $this->instrument->plans()->exists(),
+            'canDelete' => $this->instrument !== null
+                && Gate::allows('delete', $this->instrument)
+                && ! $this->instrument->plans()->exists(),
         ])->title($title);
     }
 }

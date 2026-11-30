@@ -207,7 +207,7 @@ it('opens a plan with a balance and connects a successor through their forms', f
 });
 
 it('adds an instrument, updates its quote and returns to the relevant plan', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $this->actingAs($user)->get(route('instruments.create'))->assertOk()->assertSee('Nuovo titolo');
 
     Livewire::test(InstrumentForm::class)
@@ -225,4 +225,15 @@ it('adds an instrument, updates its quote and returns to the relevant plan', fun
         ->assertHasNoErrors()->assertRedirect(route('plans.show', $plan));
 
     $this->assertDatabaseHas('instruments', ['id' => $instrument->id, 'ticker' => 'SWDA', 'latest_price' => 123456789]);
+
+    $quoteForm = Livewire::withQueryParams(['pac' => $plan->id])->test(QuoteForm::class, ['instrument' => $instrument->refresh()])
+        ->assertDontSee('Sto correggendo una quotazione precedente')
+        ->set('unit_price', '125')
+        ->set('price_date', '2026-11-11')
+        ->call('save')->assertHasErrors('price_date');
+
+    $this->assertDatabaseHas('instruments', ['id' => $instrument->id, 'latest_price' => 123456789, 'latest_price_date' => '2026-11-12']);
+
+    $quoteForm->set('price_date', '2026-11-12')->call('save')->assertRedirect(route('plans.show', $plan));
+    $this->assertDatabaseHas('instruments', ['id' => $instrument->id, 'latest_price' => 125000000, 'latest_price_date' => '2026-11-12']);
 });

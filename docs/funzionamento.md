@@ -166,7 +166,7 @@ La modifica del prezzo nell'ultima rilevazione corregge lo storico e i relativi 
 
 Un aggiornamento del solo prezzo serve a rivalutare la posizione. Non crea un investimento, non consuma la registrazione mensile e non incrementa la liquidità virtuale.
 
-L'aggiornamento ordinario della quotazione accetta date uguali o successive a quella corrente. Un'eventuale data errata della quotazione corrente si corregge tramite la modalità esplicita **Correggi quotazione corrente**, che può sostituire anche la data con una precedente dopo aver mostrato la coppia prezzo/data precedente e quella corretta. Questa correzione riguarda soltanto l'anagrafica e non riscrive le rilevazioni storiche. I prezzi delle nuove rilevazioni continuano a seguire il confronto cronologico automatico già concordato.
+**Aggiorna quotazione** accetta date uguali o successive a quella corrente. Per correggere il prezzo dell’ultima rilevazione di un PAC attivo si usa **Correggi registrazione** nello storico mensile.
 
 Il confronto VA usa il valore dei titoli **prima** dell'acquisto, escludendo la liquidità virtuale. La vista del PAC può mostrare anche il valore dopo l'acquisto. A parità di prezzo, quest'ultimo è `Vprima + Aeffettivo`.
 
@@ -398,15 +398,12 @@ Se, fra anteprima e conferma, un'altra operazione cambia la posizione o la confi
 
 Se il cambiamento rende l'operazione non più consentita, per esempio perché il PAC è stato chiuso o il periodo è già occupato, il salvataggio viene rifiutato con un messaggio comprensibile e senza creare una seconda registrazione. Non si sposta automaticamente la rilevazione su un altro periodo.
 
-### Aggiornare o correggere la quotazione corrente
+### Aggiornare la quotazione corrente
 
 1. **Apertura dell'azione.** Da **Titoli** o dal dettaglio di un PAC attivo, l'utente apre **Aggiorna quotazione**. Il modulo mostra ticker, nome, quotazione e data attualmente conservate, con la nuova data precompilata con oggi.
-2. **Nuovi dati.** L'utente inserisce prezzo positivo fino a sei decimali e data. In modalità ordinaria, una data più recente aggiorna la quotazione; a parità di data prevale l'ultimo salvataggio riuscito, senza una conferma aggiuntiva. Una data precedente genera un errore e non sostituisce la quotazione corrente. Non viene creata una quotazione storica separata.
-3. **Correzione esplicita.** Se deve correggere il prezzo o la data già conservati, l'utente seleziona **Correggi quotazione corrente**. Il riepilogo mostra prezzo e data prima e dopo; una conferma esplicita consente di correggere anche una data impostata per errore troppo avanti. Questa modalità non viene mai attivata automaticamente dall'inserimento di una rilevazione passata.
-4. **Salvataggio.** Il server valida i dati e rilegge il titolo in una transazione. Se la quotazione è cambiata mentre il modulo era aperto, conserva gli input e mostra il valore aggiornato prima di applicare la modifica; non sovrascrive silenziosamente una modifica concorrente. Una quotazione assente può essere impostata indicando entrambi i campi. Se prezzo e data coincidono già con quelli richiesti, non occorre una seconda modifica.
-5. **Aggiornamento delle viste.** Dopo il successo, tutti i PAC attivi associati al titolo usano la quotazione salvata per la valorizzazione corrente. La vista conferma prezzo e data effettivamente conservati. Quantità, capitale investito, liquidità virtuale e fotografie storiche rimangono invariati; i PAC chiusi continuano a mostrare i propri dati storici.
-
-Il modulo ordinario e la modalità di correzione operano sulla stessa coppia `latest_price`/`latest_price_date`, senza nuovi campi di dominio. La correzione della quotazione e la correzione di una rilevazione restano indipendenti: per correggere entrambe si eseguono entrambe le operazioni. Una quotazione già presente non viene cancellata lasciando vuoto il modulo di aggiornamento.
+2. **Nuovi dati.** L’utente inserisce un prezzo positivo fino a sei decimali e una data uguale o successiva a quella corrente. A parità di data prevale l’ultimo salvataggio riuscito. Il server rifiuta le date precedenti.
+3. **Salvataggio.** Il server valida i dati e rilegge il titolo in una transazione. Se la quotazione è cambiata mentre il modulo era aperto, il salvataggio si ferma e il modulo offre l’azione **Ricarica quotazione**. Anche per la prima quotazione sono obbligatori entrambi i campi.
+4. **Aggiornamento delle viste.** I PAC attivi associati al titolo usano la quotazione salvata per la valorizzazione corrente. Lo storico mensile mostra i prezzi registrati nei singoli investimenti.
 
 ### Correggere l'ultima rilevazione
 

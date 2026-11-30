@@ -53,7 +53,8 @@
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi"
+            "@php artisan package:discover --ansi",
+            "@php artisan filament:assets --ansi"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
@@ -70,16 +71,6 @@
     "extra": {
         "laravel": {
             "dont-discover": [
-                "filament/actions",
-                "filament/filament",
-                "filament/forms",
-                "filament/infolists",
-                "filament/notifications",
-                "filament/query-builder",
-                "filament/schemas",
-                "filament/support",
-                "filament/tables",
-                "filament/widgets",
                 "livewire/livewire"
             ]
         }

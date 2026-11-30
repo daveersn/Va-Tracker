@@ -36,3 +36,8 @@
 /.junie/mcp/mcp.json
 
 /.idea
+
+# Asset Filament generati da Composer
+/public/css/filament
+/public/fonts/filament
+/public/js/filament

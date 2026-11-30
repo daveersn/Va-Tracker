@@ -34,7 +34,7 @@ function vaPlan(User $user, ?Instrument $instrument = null, array $attributes = 
 }
 
 it('normalizes and saves a catalog instrument with an optional initial quote', function () {
-    $instrument = app(SaveInstrument::class)->handle(vaUser(), [
+    $instrument = app(SaveInstrument::class)->handle(User::factory()->admin()->create(), [
         'ticker' => '  swda  ',
         'name' => 'Global Equity',
         'initial_price' => '102.123456',
@@ -48,7 +48,7 @@ it('normalizes and saves a catalog instrument with an optional initial quote', f
 });
 
 it('rejects duplicate tickers without overwriting the existing instrument', function () {
-    $user = vaUser();
+    $user = User::factory()->admin()->create();
     $instrument = app(SaveInstrument::class)->handle($user, ['ticker' => 'SWDA', 'name' => 'Original']);
 
     expect(fn () => app(SaveInstrument::class)->handle($user, ['ticker' => ' swda ', 'name' => 'Replacement']))
@@ -57,7 +57,7 @@ it('rejects duplicate tickers without overwriting the existing instrument', func
 });
 
 it('does not allow deletion of an instrument associated with any plan', function () {
-    $user = vaUser();
+    $user = User::factory()->admin()->create();
     $instrument = vaInstrument();
     vaPlan($user, $instrument);
 
@@ -192,17 +192,16 @@ it('rejects a quote update when the current quote changed after the form opened'
     expect($instrument->fresh()->latest_price)->toBe('110');
 });
 
-it('allows explicit quote correction to replace a mistaken future date', function () {
+it('keeps the existing quote when asked to replace a future date with an earlier one', function () {
     $instrument = vaInstrument();
-    $instrument->latest_price_date = '2027-01-01';
-    $instrument->save();
+    $instrument->update(['latest_price' => '100', 'latest_price_date' => '2027-01-01']);
+    $user = vaUser();
 
-    $corrected = app(UpdateQuote::class)->handle(vaUser(), $instrument, [
+    expect(fn () => app(UpdateQuote::class)->handle($user, $instrument, [
         'unit_price' => '101.123456', 'price_date' => '2026-11-10',
-    ], UpdateQuote::fingerprint($instrument), correction: true);
+    ], UpdateQuote::fingerprint($instrument)))->toThrow(ValidationException::class);
 
-    expect($corrected->latest_price)->toBe('101.123456')
-        ->and($corrected->latest_price_date->toDateString())->toBe('2026-11-10');
+    $this->assertDatabaseHas('instruments', ['id' => $instrument->id, 'latest_price' => 100000000, 'latest_price_date' => '2027-01-01']);
 });
 
 it('updates plan configuration only while it is editable and keeps its increment fixed', function () {

@@ -52,44 +52,65 @@
     @else
         <div wire:key="investment-purchase">
             <div class="grid items-start gap-4 xl:grid-cols-2 xl:gap-5">
-                <section class="panel result-reveal border-forecast-line bg-forecast-soft p-4 text-ink sm:p-7" aria-labelledby="suggestion">
+                <section class="panel result-reveal @container min-w-0 p-4 sm:p-7" aria-labelledby="suggestion">
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
                         <h2 id="suggestion" tabindex="-1" x-ref="result" class="section-title">Calcolo del mese</h2>
-                        @if ($selectedMonth)<p class="font-medium capitalize">{{ $selectedMonth }}</p>@endif
+                        @if ($selectedMonth)<p class="text-sm font-medium text-muted capitalize">{{ $selectedMonth }}</p>@endif
                     </div>
 
                     @if ($snapshot)
-                        <div class="mt-3 sm:mt-5">
+                        <div class="mt-4 rounded-xl bg-brand-soft p-4">
                             @if ($snapshot['proposed_quantity'] === 0)
-                                <p class="text-2xl leading-tight font-semibold tracking-tight">Nessun acquisto suggerito</p>
+                                <p class="text-2xl leading-tight font-semibold tracking-tight text-brand">Nessun acquisto suggerito</p>
                             @else
-                                <p class="metric">{{ $snapshot['proposed_quantity'] }} {{ $snapshot['proposed_quantity'] === 1 ? 'quota suggerita' : 'quote suggerite' }}</p>
+                                <p class="metric text-brand">{{ $snapshot['proposed_quantity'] }} {{ $snapshot['proposed_quantity'] === 1 ? 'quota suggerita' : 'quote suggerite' }}</p>
                                 <p class="mt-1"><strong class="font-semibold tabular-nums">{{ Decimal::formatEuro($snapshot['proposed_amount']) }}</strong> di spesa stimata</p>
                             @endif
                         </div>
 
                         @if ($snapshot['range_status'] === 'above_increment' || $snapshot['rounding_exceeds_increment'])
                             <p class="mt-4 rounded-lg bg-amber-soft px-3 py-2.5 font-medium">
-                                {{ $snapshot['rounding_exceeds_increment'] ? 'L’arrotondamento alle quote intere porta la stima sopra l’incremento mensile.' : 'La spesa teorica supera l’incremento mensile.' }}
+                                {{ $snapshot['rounding_exceeds_increment'] ? 'Con le quote intere, la stima supera l’aumento mensile dell’obiettivo.' : 'La spesa teorica supera l’aumento mensile dell’obiettivo.' }}
                             </p>
                         @elseif ($snapshot['range_status'] === 'virtual_liquidity')
                             <p class="mt-4">Il valore delle quote supera l’obiettivo. La liquidità virtuale aumenta di {{ Decimal::formatEuro($snapshot['virtual_liquidity_increase']) }}.</p>
                         @endif
 
-                        <details class="mt-3 border-t border-forecast-line pt-1 sm:mt-5">
-                            <summary class="fold -mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-forecast-soft px-2 font-semibold hover:bg-forecast-line">
+                        <details class="mt-5 border-t border-line pt-1">
+                            <summary class="fold -mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 font-semibold hover:bg-canvas">
                                 Dettagli del calcolo <x-ui.icon name="chevron" class="fold-icon size-4" />
                             </summary>
-                            <dl class="grid grid-cols-2 gap-4 pt-2">
-                                <div><dt>Prezzo per quota</dt><dd class="font-semibold tabular-nums">{{ Decimal::formatUnitPriceForDisplay($calculation['unit_price']) }} €</dd></div>
-                                <div><dt>Quote prima dell’acquisto</dt><dd class="font-semibold tabular-nums">{{ $snapshot['quantity_before'] }}</dd></div>
-                                <div><dt>Valore prima dell’acquisto</dt><dd class="font-semibold break-words tabular-nums">{{ Decimal::formatEuro($snapshot['portfolio_value_before']) }}</dd></div>
-                                <div><dt>Obiettivo del mese</dt><dd class="font-semibold break-words tabular-nums">{{ Decimal::formatEuro($snapshot['target_amount']) }}</dd></div>
-                                <div><dt>Differenza dall’obiettivo</dt><dd class="font-semibold break-words tabular-nums">{{ Decimal::formatEuro($snapshot['theoretical_investment']) }}</dd></div>
-                                <div><dt>Quote dopo l’acquisto</dt><dd class="font-semibold tabular-nums">{{ $snapshot['quantity_after'] }}</dd></div>
-                                <div><dt>Capitale investito dopo</dt><dd class="font-semibold break-words tabular-nums">{{ Decimal::formatEuro($snapshot['invested_amount_after']) }}</dd></div>
-                                <div><dt>Liquidità virtuale dopo</dt><dd class="font-semibold break-words tabular-nums">{{ Decimal::formatEuro($snapshot['virtual_liquidity_after']) }}</dd></div>
-                            </dl>
+                            @php
+                                $detailGroups = [
+                                    'Base del calcolo' => [
+                                        'Prezzo per quota' => Decimal::formatUnitPriceForDisplay($calculation['unit_price']).' €',
+                                        'Quote prima dell’acquisto' => $snapshot['quantity_before'],
+                                        'Valore prima dell’acquisto' => Decimal::formatEuro($snapshot['portfolio_value_before']),
+                                        'Obiettivo del mese' => Decimal::formatEuro($snapshot['target_amount']),
+                                        'Differenza dall’obiettivo' => Decimal::formatEuro($snapshot['theoretical_investment']),
+                                    ],
+                                    'Dopo l’acquisto' => [
+                                        'Quote possedute' => $snapshot['quantity_after'],
+                                        'Capitale investito' => Decimal::formatEuro($snapshot['invested_amount_after']),
+                                        'Liquidità virtuale' => Decimal::formatEuro($snapshot['virtual_liquidity_after']),
+                                    ],
+                                ];
+                            @endphp
+                            <div class="grid gap-5 pt-3 @md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @md:gap-6">
+                                @foreach ($detailGroups as $group => $rows)
+                                    <div class="min-w-0">
+                                        <h3 class="font-semibold">{{ $group }}</h3>
+                                        <dl class="mt-1 divide-y divide-line text-sm">
+                                            @foreach ($rows as $label => $value)
+                                                <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-baseline gap-2 py-2">
+                                                    <dt class="break-words text-muted">{{ $label }}</dt>
+                                                    <dd class="max-w-40 text-right font-semibold break-words tabular-nums">{{ $value }}</dd>
+                                                </div>
+                                            @endforeach
+                                        </dl>
+                                    </div>
+                                @endforeach
+                            </div>
                         </details>
                     @else
                         <p class="mt-4">Aggiorna il riepilogo per vedere gli importi.</p>

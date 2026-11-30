@@ -40,7 +40,7 @@ La quotazione condivisa viene usata per il valore indicativo di tutte le quote d
 
 La correzione dell'ultima rilevazione modifica il prezzo storico e i risultati di quella rilevazione, senza aggiornare automaticamente la quotazione condivisa. Quest'ultima rimane gestibile separatamente tramite l'aggiornamento del solo prezzo e della relativa data, senza creare un investimento.
 
-L'azione ordinaria di aggiornamento della quotazione non accetta una data precedente a quella corrente. La modalità esplicita **Correggi quotazione corrente** permette invece di correggere la coppia prezzo/data dopo un riepilogo e una conferma, anche retrodatando una data inserita per errore. Entrambe operano su `latest_price` e `latest_price_date`, senza aggiungere campi o righe storiche e senza modificare gli investimenti. Una modifica concorrente della quotazione richiede di verificare il valore aggiornato prima di applicare la richiesta precedente.
+**Aggiorna quotazione** scrive `latest_price` e `latest_price_date` e accetta una data uguale o successiva a quella corrente. Una modifica concorrente della quotazione richiede di ricaricare il valore aggiornato prima di inviare di nuovo la richiesta.
 
 ## 3. PAC e situazione di apertura
 
