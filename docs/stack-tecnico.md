@@ -134,7 +134,7 @@ Lo scheduler Laravel prevede un backup la domenica alle 03:30 UTC, ogni 14 giorn
 
 1. Verificare che il PHP CLI del deploy abbia l'estensione ZIP, che `mysqldump` sia disponibile e compatibile con il server e che le tabelle dell'app usino InnoDB. Annotare fuori dalla VPS le versioni esatte del server e del client MySQL, il charset e la collation del database.
 2. Nel file `shared/.env` impostare `BACKUP_R2_BUCKET`, `BACKUP_R2_ENDPOINT` (per un bucket UE, `https://<account-id>.eu.r2.cloudflarestorage.com`), `BACKUP_R2_ACCESS_KEY_ID` e `BACKUP_R2_SECRET_ACCESS_KEY`. Usare un token limitato al bucket, con accesso per scrivere, elencare e cancellare gli archivi. Impostare `BACKUP_NOTIFICATION_EMAIL` e un trasporto mail che invii realmente le notifiche. Impostare `DB_BACKUP_ENABLED=true` e rigenerare la cache della configurazione con il PHP del deploy.
-3. Installare le unità seguenti. Il servizio usa lo stesso lock del deploy, così le migrazioni non si sovrappongono al dump. Se il lock rimane occupato per più di dieci secondi nel minuto previsto, l'esecuzione di quel minuto viene saltata.
+3. Installare le unità seguenti. Quando il backup è in programma, il job attende lo stesso lock usato dal deploy, così le migrazioni non si sovrappongono al dump anche se il deploy è già in corso.
 
 `/etc/systemd/system/va-tracker-schedule.service`
 
@@ -147,8 +147,7 @@ Type=oneshot
 User=va-tracker
 UMask=0077
 WorkingDirectory=/home/va-tracker/va-tracker.daviderosina.com/app
-ExecStart=/usr/bin/flock -w 10 -E 75 /home/va-tracker/va-tracker.daviderosina.com/.deploy/deploy.lock /usr/bin/php8.5 artisan schedule:run --no-interaction
-SuccessExitStatus=75
+ExecStart=/usr/bin/php8.5 artisan schedule:run --no-interaction
 ```
 
 `/etc/systemd/system/va-tracker-schedule.timer`

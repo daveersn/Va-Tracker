@@ -9,6 +9,7 @@ use Spatie\Backup\Tasks\Cleanup\Strategies\DefaultStrategy;
 
 return [
     'enabled' => env('DB_BACKUP_ENABLED', false),
+    'deploy_lock' => dirname(base_path()).'/.deploy/deploy.lock',
     'log_channel' => 'stack',
 
     'backup' => [

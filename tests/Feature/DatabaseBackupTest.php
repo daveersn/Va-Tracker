@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\Backup\Notifications\Notifiable;
 use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
 
-test('the standard cleanup keeps four regular backups in the 49-day window', function (): void {
+it('the standard cleanup keeps four regular backups in the 49-day window', function (): void {
     $this->travelTo(Date::parse('2027-01-10 03:35:00', 'UTC'));
     $disk = Storage::fake('backup-r2');
     $retainedArchives = [
@@ -27,7 +27,7 @@ test('the standard cleanup keeps four regular backups in the 49-day window', fun
     $disk->assertMissing($expiredArchive);
 });
 
-test('a failed database backup sends a mail notification', function (): void {
+it('a failed database backup sends a mail notification', function (): void {
     config([
         'database.connections.mysql' => null,
         'backup.notifications.mail.to' => 'operator@example.com',
