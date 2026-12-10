@@ -126,6 +126,60 @@ scp ./deploy.sh va-tracker@188.245.249.97:deploy.sh.new && \
     'bash -n "$HOME/deploy.sh.new" && chmod 700 "$HOME/deploy.sh.new" && mv -fT -- "$HOME/deploy.sh.new" "$HOME/deploy.sh"'
 ```
 
+### Backup e ripristino del database
+
+Lo scheduler Laravel prevede un backup la domenica alle 03:30 UTC, ogni 14 giorni a partire dal 13 dicembre 2026. Spatie scrive uno ZIP con schema e dati MySQL nel prefisso `va-tracker/prod/` del bucket R2 privato. Dopo un upload riuscito, `backup:clean` rimuove le copie più vecchie di 49 giorni e conserva sempre la più recente. Con esecuzioni regolari rimangono quattro copie. Gli errori di backup o pulizia usano il mailer dell'applicazione.
+
+#### Attivazione sulla VPS
+
+1. Verificare che il PHP CLI del deploy abbia l'estensione ZIP, che `mysqldump` sia disponibile e compatibile con il server e che le tabelle dell'app usino InnoDB. Annotare fuori dalla VPS le versioni esatte del server e del client MySQL, il charset e la collation del database.
+2. Nel file `shared/.env` impostare `BACKUP_R2_BUCKET`, `BACKUP_R2_ENDPOINT` (per un bucket UE, `https://<account-id>.eu.r2.cloudflarestorage.com`), `BACKUP_R2_ACCESS_KEY_ID` e `BACKUP_R2_SECRET_ACCESS_KEY`. Usare un token limitato al bucket, con accesso per scrivere, elencare e cancellare gli archivi. Impostare `BACKUP_NOTIFICATION_EMAIL` e un trasporto mail che invii realmente le notifiche. Impostare `DB_BACKUP_ENABLED=true` e rigenerare la cache della configurazione con il PHP del deploy.
+3. Installare le unità seguenti. Il servizio usa lo stesso lock del deploy, così le migrazioni non si sovrappongono al dump. Se il lock rimane occupato per più di dieci secondi nel minuto previsto, l'esecuzione di quel minuto viene saltata.
+
+`/etc/systemd/system/va-tracker-schedule.service`
+
+```ini
+[Unit]
+Description=VA Tracker Laravel scheduler
+
+[Service]
+Type=oneshot
+User=va-tracker
+UMask=0077
+WorkingDirectory=/home/va-tracker/va-tracker.daviderosina.com/app
+ExecStart=/usr/bin/flock -w 10 -E 75 /home/va-tracker/va-tracker.daviderosina.com/.deploy/deploy.lock /usr/bin/php8.5 artisan schedule:run --no-interaction
+SuccessExitStatus=75
+```
+
+`/etc/systemd/system/va-tracker-schedule.timer`
+
+```ini
+[Unit]
+Description=Run the VA Tracker Laravel scheduler each minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now va-tracker-schedule.timer
+systemctl list-timers --all va-tracker-schedule.timer
+journalctl -u va-tracker-schedule.service
+```
+
+Il controllo è locale alla VPS. Se il server è spento o Artisan non si avvia, Spatie non può spedire l'email.
+
+#### Ripristino su un MySQL separato
+
+1. Da un altro computer accedere al bucket attraverso l'account Cloudflare o un token di sola lettura conservato fuori dalla VPS. Scaricare lo ZIP più recente, oppure quello precedente alla modifica da recuperare.
+2. Estrarre il file SQL e importarlo in un database vuoto su un MySQL separato della versione annotata all'attivazione, con charset e collation compatibili. Creare il database e l'utente applicativo prima dell'import. Il comando `mysql -h HOST_SEPARATO -u UTENTE -p DATABASE_VUOTO < dump.sql` chiede la password senza metterla sulla riga di comando.
+3. Riprendere da GitHub un commit compatibile con le migrazioni presenti nella copia e ricostruire l'app con i lockfile e il setup di deploy descritto sopra. Recuperare gli accessi e i valori necessari di `shared/.env`, inclusa `APP_KEY`, dal gestore password. Configurare il nuovo database, lasciare il backup disattivato nell'ambiente di recupero e verificare che siano leggibili PAC, storico e movimenti, incluso SWDA se presente nella copia.
+
 ## 10. Riferimenti tecnici
 
 - [Release e supporto Laravel 13](https://laravel.com/docs/13.x/releases).

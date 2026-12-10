@@ -59,6 +59,12 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            'dump' => [
+                'use_single_transaction',
+                'skip_lock_tables',
+                'mysql_gtid_purged' => 'OFF',
+                'add_extra_option' => '--no-tablespaces',
+            ],
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
