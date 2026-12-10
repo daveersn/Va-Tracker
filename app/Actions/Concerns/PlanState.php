@@ -4,15 +4,21 @@ namespace App\Actions\Concerns;
 
 use App\Models\Investment;
 use App\Models\Plan;
+use App\Models\Sale;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
 
 trait PlanState
 {
-    private function ownedPlan(User $user, Plan $plan): Plan
+    private function ownedPlan(User $user, Plan|int $plan, bool $lock = false): Plan
     {
-        $current = Plan::query()->find($plan->getKey());
+        $query = Plan::query();
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $current = $query->find($plan instanceof Plan ? $plan->getKey() : $plan);
 
         if (! $current) {
             throw ValidationException::withMessages(['plan' => 'Il PAC non è più disponibile.']);
@@ -55,33 +61,33 @@ trait PlanState
             throw ValidationException::withMessages(['investment' => 'La rilevazione non è più disponibile.']);
         }
 
-        $latest = $this->latestInvestment($plan);
+        $latest = $plan->latestOperation();
 
-        if (! $latest || $latest->getKey() !== $current->getKey()) {
-            throw ValidationException::withMessages(['investment' => 'È possibile modificare o eliminare solo l’ultima rilevazione.']);
+        if (! $latest instanceof Investment || ! $latest->is($current)) {
+            throw ValidationException::withMessages(['investment' => 'È possibile modificare o eliminare solo l’ultima operazione del PAC.']);
         }
 
         return $current;
     }
 
-    private function positionBefore(Plan $plan, ?Investment $editing = null): array
+    private function assertLatestSale(Plan $plan, Sale $sale): Sale
     {
-        $latest = $editing
-            ? $plan->investments()->where('period', '<', $editing->period->toDateString())->orderByDesc('period')->orderByDesc('id')->first()
-            : $this->latestInvestment($plan);
+        $latest = $plan->latestOperation();
 
-        if ($latest) {
-            return [
-                (int) $latest->getRawOriginal('quantity_after'),
-                (int) $latest->getRawOriginal('invested_amount_after'),
-                (int) $latest->getRawOriginal('virtual_liquidity_after'),
-            ];
+        if (! $latest instanceof Sale || ! $latest->is($sale)) {
+            throw ValidationException::withMessages(['sale' => 'È possibile modificare o eliminare solo l’ultima operazione del PAC.']);
         }
 
-        return [
-            (int) $plan->getRawOriginal('opening_quantity'),
-            (int) $plan->getRawOriginal('opening_invested_amount'),
-            (int) $plan->getRawOriginal('opening_virtual_liquidity'),
-        ];
+        return $latest;
+    }
+
+    /** @return array{int, int, int} */
+    private function positionBefore(Plan $plan, ?Investment $editing = null): array
+    {
+        $previousInvestment = $editing
+            ? $plan->investments()->where('period', '<', $editing->period->toDateString())->orderByDesc('period')->first()
+            : $plan->latestInvestment;
+
+        return $plan->position($previousInvestment, $plan->latestSale);
     }
 }

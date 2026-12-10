@@ -22,7 +22,7 @@ class CreateSuccessor
     public function handle(User $user, Plan $plan, array $input, string $expectedFingerprint): Plan
     {
         return DB::transaction(function () use ($user, $plan, $input, $expectedFingerprint): Plan {
-            $predecessor = $this->ownedPlan($user, $plan);
+            $predecessor = $this->ownedPlan($user, $plan, lock: true);
             $this->assertActive($predecessor);
 
             if ($predecessor->successor()->exists()) {

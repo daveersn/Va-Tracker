@@ -7,6 +7,7 @@ use Database\Factories\PlanFactory;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -55,14 +56,55 @@ class Plan extends Model
         return $this->hasOne(Investment::class)->ofMany('period', 'max');
     }
 
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class)->orderByDesc('id');
+    }
+
+    public function latestSale(): HasOne
+    {
+        return $this->hasOne(Sale::class)->latestOfMany();
+    }
+
+    public function currentTargetRevision(): HasOne
+    {
+        return $this->hasOne(Sale::class)->ofMany(
+            ['id' => 'max'],
+            fn (Builder $sales): Builder => $sales->where('target_effective_period', '<=', today()->startOfMonth()->toDateString()),
+        );
+    }
+
+    public function latestOperation(): Investment|Sale|null
+    {
+        return $this->latestSale?->follows($this->latestInvestment) ? $this->latestSale : $this->latestInvestment;
+    }
+
     public function quantity(): int
     {
-        return (int) ($this->latestInvestment?->quantity_after ?? $this->opening_quantity);
+        return $this->position($this->latestInvestment, $this->latestSale)[0];
     }
 
     public function investedAmount(): int
     {
-        return (int) ($this->latestInvestment?->getRawOriginal('invested_amount_after') ?? $this->raw('opening_invested_amount'));
+        return $this->position($this->latestInvestment, $this->latestSale)[1];
+    }
+
+    /** @return array{int, int, int} */
+    public function position(?Investment $investment, ?Sale $sale): array
+    {
+        $liquidity = (int) ($investment?->getRawOriginal('virtual_liquidity_after') ?? $this->raw('opening_virtual_liquidity'));
+
+        if ($sale?->follows($investment)) {
+            return [$sale->quantity_after, (int) $sale->getRawOriginal('cost_after'), $liquidity];
+        }
+
+        $quantity = (int) ($investment?->quantity_after ?? $this->raw('opening_quantity'));
+
+        return [
+            $quantity,
+            $quantity === 0 ? 0 : (int) ($investment?->getRawOriginal('invested_amount_after') ?? $this->raw('opening_invested_amount')),
+            $liquidity,
+        ];
     }
 
     public function virtualLiquidity(): int
@@ -70,11 +112,21 @@ class Plan extends Model
         return (int) ($this->latestInvestment?->getRawOriginal('virtual_liquidity_after') ?? $this->raw('opening_virtual_liquidity'));
     }
 
-    public function targetFor(string $period): int
+    public function targetFor(string $period, ?Sale $excludingSale = null): int
     {
         $periodDate = $this->month($period);
         $startDate = $this->month((string) $this->raw('start_period'));
         $increment = (int) $this->raw('monthly_increment');
+
+        $revision = $this->targetRevisionFor($period, $excludingSale);
+
+        if ($revision !== null) {
+            return $this->checkedTarget(
+                (int) $revision->getRawOriginal('target_after'),
+                $increment,
+                $this->monthsBetween($revision->period(), $periodDate),
+            );
+        }
 
         if ($this->opening_period !== null) {
             $openingDate = $this->month((string) $this->raw('opening_period'));
@@ -97,15 +149,57 @@ class Plan extends Model
         return $this->checkedTarget(0, $increment, $this->monthsBetween($startDate, $periodDate) + 1);
     }
 
+    public function targetBeforeIncrementFor(string $period, ?Sale $excludingSale = null): int
+    {
+        $revision = $this->targetRevisionFor($period, $excludingSale);
+
+        if ($revision?->target_effective_period->toDateString() === $period && $revision->period()->toDateString() < $period) {
+            return (int) $revision->getRawOriginal('target_after');
+        }
+
+        return $this->targetFor($this->month($period)->modify('-1 month')->format('Y-m-01'), $excludingSale);
+    }
+
+    private function targetRevisionFor(string $period, ?Sale $excludingSale): ?Sale
+    {
+        if ($excludingSale === null && $this->relationLoaded('currentTargetRevision') && $period === today()->startOfMonth()->toDateString()) {
+            return $this->currentTargetRevision;
+        }
+
+        if (! $this->relationLoaded('sales')) {
+            $revisions = $this->sales()->where('target_effective_period', '<=', $period);
+
+            if ($excludingSale !== null) {
+                $revisions->whereKeyNot($excludingSale->getKey());
+            }
+
+            return $revisions->first();
+        }
+
+        return $this->sales->first(fn (Sale $sale): bool => $sale->getKey() !== $excludingSale?->getKey()
+            && $sale->target_effective_period !== null
+            && $sale->target_effective_period->toDateString() <= $period);
+    }
+
+    public function firstSaleDate(): string
+    {
+        return max(
+            $this->start_period->toDateString(),
+            $this->opening_period?->copy()->addMonth()->toDateString() ?? '',
+            $this->latestInvestment?->period->toDateString() ?? '',
+            $this->latestInvestment?->price_date->toDateString() ?? '',
+            $this->latestSale?->sold_on->toDateString() ?? '',
+        );
+    }
+
     public function firstRecordablePeriod(): string
     {
         $lastPeriod = $this->latestInvestment?->getRawOriginal('period') ?? $this->raw('opening_period');
+        $nextPeriod = $lastPeriod === null
+            ? $this->start_period->toDateString()
+            : $this->month((string) $lastPeriod)->modify('first day of next month')->format('Y-m-01');
 
-        if ($lastPeriod !== null) {
-            return $this->month((string) $lastPeriod)->modify('first day of next month')->format('Y-m-01');
-        }
-
-        return $this->month((string) $this->raw('start_period'))->format('Y-m-01');
+        return max($nextPeriod, $this->latestSale?->period()->toDateString() ?? '');
     }
 
     public function stateFingerprint(): string
@@ -118,8 +212,14 @@ class Plan extends Model
             ksort($latestAttributes);
         }
 
+        $latestSale = $this->latestSale?->getRawOriginal();
+        if ($latestSale !== null) {
+            ksort($latestSale);
+        }
+
         return hash('sha256', json_encode([
             'plan' => $planAttributes,
+            'latest_sale' => $latestSale,
             'latest_investment' => $latestAttributes,
         ], JSON_THROW_ON_ERROR));
     }
@@ -130,6 +230,7 @@ class Plan extends Model
             && $this->previous_plan_id === null
             && ! $this->successor()->exists()
             && $this->configuration_locked_at === null
+            && ! $this->sales()->exists()
             && ! $this->investments()->exists();
     }
 
@@ -138,6 +239,7 @@ class Plan extends Model
         return $this->status === 'active'
             && $this->previous_plan_id === null
             && ! $this->successor()->exists()
+            && ! $this->sales()->exists()
             && ! $this->investments()->exists();
     }
 

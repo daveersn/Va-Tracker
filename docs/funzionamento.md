@@ -10,7 +10,7 @@ VA Tracker è una dashboard personale per seguire uno o più PAC in value averag
 
 Prima del salvataggio l'utente vede i calcoli proposti. Una registrazione salvata rappresenta un investimento effettivamente effettuato oppure una rilevazione mensile conclusa con zero acquisti. L'anteprima non è un'operazione effettuata e non modifica i saldi.
 
-Non sono previste vendite. Le indicazioni sul range dell'investimento sono informative: un superamento non limita l'acquisto.
+La [vendita manuale](#14-registrare-una-vendita) si registra separatamente. Le indicazioni sul range dell'investimento sono informative: un superamento non limita l'acquisto.
 
 ## 2. Terminologia
 
@@ -23,6 +23,8 @@ Non sono previste vendite. Le indicazioni sul range dell'investimento sono infor
 | Quote proposte | Quantità intera risultante dal calcolo VA, con minimo zero. |
 | Quote effettive | Quantità realmente acquistata e confermata dall'utente. Determina le quote possedute nei periodi successivi. |
 | Controvalore dell'acquisto | Quote effettive moltiplicate per il prezzo unitario dell'acquisto. |
+| Vendita | Operazione manuale con cui l’utente registra un disinvestimento parziale o totale dal PAC. |
+| Costo delle quote rimaste | Costo di carico delle quote ancora possedute. Ogni acquisto lo aumenta del costo dell’acquisto e ogni vendita lo riduce del costo attribuito alle quote vendute. |
 | Liquidità virtuale | Contatore cumulativo degli importi teorici VA negativi registrati. Non è denaro disponibile. |
 | Periodo | Mese e anno a cui si riferisce una registrazione. |
 | Data del prezzo | Giorno esatto a cui si riferisce il prezzo inserito, distinto dal periodo del PAC. Determina l'ordine cronologico delle quotazioni. |
@@ -31,7 +33,7 @@ Il termine ambiguo "target" viene quindi distinto in **incremento mensile** e **
 
 ## 3. Calendario e obiettivi
 
-È ammessa una sola registrazione per mese per ciascun PAC.
+È ammessa una sola rilevazione VA per mese per ciascun PAC. Nello stesso mese si possono registrare più vendite.
 
 Le nuove rilevazioni si inseriscono soltanto in un periodo strettamente successivo all'ultima rilevazione salvata del PAC. Il confronto riguarda mese e anno del periodo, non la data del prezzo o la data di inserimento. Non è consentito aggiungere una rilevazione in un mese mancante se esistono già rilevazioni successive.
 
@@ -59,7 +61,7 @@ Per un nuovo PAC da zero, `T0 = 0`. L'anno deve essere noto: il solo nome del me
 - Un mese senza registrazione rimane **non rilevato**. Non vengono inventati prezzi, acquisti o incrementi della liquidità virtuale.
 - Una registrazione con zero quote è invece una rilevazione mensile conclusa. Se il suo importo teorico VA è negativo, incrementa la liquidità virtuale.
 
-L'avanzamento dell'obiettivo per calendario non crea automaticamente registrazioni.
+L'avanzamento dell'obiettivo per calendario non crea automaticamente registrazioni. Una vendita lascia disponibili il suo mese, se non ancora rilevato, e i mesi successivi. I mesi saltati prima della vendita restano non rilevati. La data del prezzo usato per la rilevazione resta indipendente dalla data della vendita.
 
 ## 4. Calcolo della registrazione mensile
 
@@ -135,7 +137,7 @@ LiquiditàDopo = LiquiditàPrima + IncrementoLiquidità
 Regole confermate:
 
 - L'importo accumulato è il valore assoluto dell'importo teorico VA negativo, non il controvalore di una vendita arrotondata.
-- Non viene effettuata alcuna vendita; con zero quote effettivamente acquistate le quote possedute rimangono invariate, come nella proposta VA del caso negativo. Le quote risultanti usano sempre l'eseguito confermato dall'utente.
+- Il calcolo VA negativo propone zero acquisti. Una vendita manuale è un’operazione separata e il suo ricavo resta nello storico.
 - Il contatore non è denaro disponibile, non viene investito e non finanzia acquisti futuri.
 - Non entra nella valorizzazione dei titoli né nella formula VA dei mesi successivi.
 - Non viene sommato al patrimonio come se fosse liquidità reale.
@@ -200,17 +202,17 @@ Le scelte di presentazione del dettaglio del PAC sono delegate e seguono le rego
 
 **Intestazione e azioni.** Mostra ticker, nome del titolo, stato attivo/chiuso, incremento mensile e mese di inizio. Gli eventuali collegamenti al PAC precedente e al successore permettono di percorrere la catena senza mescolare i rispettivi storici. Per un PAC attivo, l'azione principale è **Registra rilevazione**; sono disponibili l'accesso all'aggiornamento della quotazione del titolo e **Crea nuovo PAC da questo**. Le azioni di modifica della configurazione e di eliminazione del PAC sono disponibili soltanto quando consentite dai vincoli delle sezioni 8 e 9 e della struttura dati. L'interfaccia non consente di modificare direttamente l'incremento mensile di un PAC esistente.
 
-**Riepilogo.** Mostra quote possedute, capitale effettivamente investito, valore corrente dei titoli e obiettivo cumulativo con il relativo periodo di riferimento. Il prezzo usato per la valorizzazione e la sua data sono espliciti. La liquidità virtuale compare in un riquadro distinto e non entra nel valore dei titoli. I saldi derivano dall'ultima rilevazione oppure dalla situazione di apertura; l'obiettivo del mese segue il calendario. Prima dell'inizio del piano non viene presentato un obiettivo come già maturato. Se mancano quotazioni, si applicano le stesse regole della dashboard: valore non disponibile per quote positive e valore zero per zero quote.
+**Riepilogo.** Mostra quote possedute, capitale effettivamente investito, valore corrente dei titoli e obiettivo cumulativo con il relativo periodo di riferimento. Il prezzo usato per la valorizzazione e la sua data sono espliciti. La liquidità virtuale compare in un riquadro distinto e non entra nel valore dei titoli. Le quote e il loro costo riflettono l’ultima operazione salvata oppure il saldo di apertura. L’obiettivo segue il calendario, comprese le riduzioni confermate. Prima dell'inizio del piano non viene presentato un obiettivo come già maturato. Se mancano quotazioni, si applicano le stesse regole della dashboard: valore non disponibile per quote positive e valore zero per zero quote.
 
 **Grafico storico.** Confronta l'obiettivo cumulativo con il valore dei titoli rilevato prima dell'acquisto, usando il periodo del PAC sull'asse orizzontale e gli importi in euro sull'asse verticale. L'obiettivo segue tutti i mesi del calendario del piano; i valori storici sono presenti soltanto nei mesi registrati e usano il prezzo di quella rilevazione. Nei mesi non rilevati la serie dei valori dei titoli resta interrotta, senza interpolazioni o valori inventati. L'aggiornamento della quotazione corrente non modifica il grafico storico. Il dettaglio di ogni punto mostra periodo, data del prezzo, obiettivo e valore prima dell'acquisto. Il grafico visualizza gli ultimi 180 mesi del piano; lo storico tabellare rimane completo. La liquidità virtuale non è sommata alla serie dei titoli.
 
 **Storico mensile.** La tabella è ordinata inizialmente dal periodo più recente e riporta periodo, prezzo storico con relativa data, obiettivo, valore prima dell'acquisto, importo teorico VA, quote effettivamente acquistate, controvalore effettivo e segnalazione sul range. La segnalazione mantiene il significato concordato: dipende dall'importo teorico VA, con indicazione dell'eventuale superamento per arrotondamento. Zero acquisti resta una rilevazione conclusa. Aprendo una riga si consultano anche quote prima e dopo, quote e controvalore proposti, capitale investito risultante, incremento e saldo della liquidità virtuale. Prezzi fino a sei decimali restano consultabili senza perdere precisione; gli importi monetari sono mostrati ai centesimi.
 
-Soltanto l'ultima riga cronologica di un PAC attivo offre **Modifica** ed **Elimina**, anche se si cambia l'ordinamento o si scorre lo storico. La modifica riguarda soltanto prezzo e quote effettive; PAC, periodo e data del prezzo sono bloccati. L'eliminazione richiede conferma e ripristina i saldi precedenti secondo la sezione 10. Le altre righe sono consultabili in sola lettura. Il nuovo inserimento rispetta sempre il vincolo di periodo successivo all'ultima rilevazione salvata.
+Soltanto l’ultima operazione cronologica di un PAC attivo offre le azioni di correzione ed eliminazione, sia per una rilevazione sia per una vendita. L'eliminazione richiede conferma e ripristina i saldi precedenti secondo la sezione 10. Le altre righe sono consultabili in sola lettura. Il nuovo inserimento rispetta sempre il vincolo di periodo successivo all'ultima rilevazione salvata.
 
-**Configurazione e apertura.** Una sezione secondaria raccoglie calendario, incremento e saldi di apertura, compresi l'ultimo mese coperto e l'obiettivo cumulativo iniziale. Il saldo di apertura è riconoscibile come tale e non compare fra gli investimenti. Non genera un punto fittizio nel grafico dei valori dei titoli: senza prezzo storico non è possibile ricostruirne la valorizzazione. In assenza di rilevazioni il riepilogo usa i saldi iniziali, lo storico mostra uno stato vuoto con l'azione per la prima registrazione e il grafico mostra soltanto gli obiettivi disponibili.
+**Configurazione e apertura.** Una sezione secondaria raccoglie calendario, incremento e saldi di apertura, compresi l'ultimo mese coperto e l'obiettivo cumulativo iniziale. Il saldo di apertura è riconoscibile come tale e non compare fra gli investimenti. Non genera un punto fittizio nel grafico dei valori dei titoli: senza prezzo storico non è possibile ricostruirne la valorizzazione. In assenza di operazioni il riepilogo usa i saldi iniziali. Lo storico mostra le eventuali vendite anche se non ci sono rilevazioni.
 
-**PAC chiuso.** La pagina è interamente in sola lettura: non offre nuovi inserimenti, correzioni, eliminazioni o creazione di un ulteriore successore. Mostra mese di chiusura, saldi conservati e collegamento al successore. Il riepilogo usa i saldi di chiusura e le valorizzazioni storiche disponibili, con prezzo e data di riferimento espliciti, senza rivalutare il PAC chiuso alla quotazione corrente. L'obiettivo e il grafico si fermano alla chiusura; per seguire la posizione corrente si apre il successore.
+**PAC chiuso.** La pagina è interamente in sola lettura: non offre nuovi inserimenti, correzioni, eliminazioni o creazione di un ulteriore successore. Mostra mese di chiusura, saldi conservati e collegamento al successore. Il riepilogo usa i saldi di chiusura e il prezzo storico disponibile più recente tra rilevazione e vendita, con la relativa data, senza rivalutare il PAC chiuso alla quotazione corrente. L'obiettivo e il grafico si fermano alla chiusura; per seguire la posizione corrente si apre il successore.
 
 Su schermi piccoli il riepilogo si dispone verticalmente; lo storico mantiene visibili periodo e dati principali, con accesso ai dettagli della singola rilevazione senza comprimere tutte le colonne nella larghezza dello schermo. Grafico e tabella leggono le stesse fotografie storiche e rimangono coerenti dopo la modifica o l'eliminazione consentita dell'ultima rilevazione.
 
@@ -260,13 +262,13 @@ L'obiettivo cumulativo alla data di riferimento viene calcolato dalla data origi
 
 La fotografia è un **saldo di apertura**, distinto da un nuovo acquisto. Non genera un investimento fittizio né un nuovo incremento della liquidità virtuale.
 
-L'ultimo mese coperto è obbligatorio e non può precedere l'inizio originario del PAC. Le quote già possedute sono un numero intero non negativo; il capitale già investito è un importo non negativo. La liquidità virtuale iniziale è non negativa e predefinita a zero. Gli importi di apertura hanno al massimo due decimali.
+L'ultimo mese coperto è obbligatorio e non può precedere l'inizio originario del PAC. Le quote già possedute sono un numero intero non negativo; il costo delle quote possedute è un importo non negativo e deve essere zero se non ci sono quote. Nei vecchi saldi con zero quote, un eventuale capitale storico non entra nel costo dei nuovi acquisti. La liquidità virtuale iniziale è non negativa e predefinita a zero. Gli importi di apertura hanno al massimo due decimali.
 
 ### Gestione dei dati del PAC
 
 L'applicazione gestisce automaticamente utente proprietario, stato attivo/chiuso, collegamento al predecessore e mese di chiusura. L'obiettivo cumulativo di apertura è calcolato o ereditato, senza un campo da compilare nel modulo ordinario.
 
-Dopo la prima rilevazione, titolo, mese iniziale e saldi di apertura diventano in sola lettura. Un PAC è eliminabile soltanto se non contiene rilevazioni e non è collegato a una catena di prosecuzione. I campi e i relativi nomi tecnici sono descritti nella [struttura dati](struttura-dati.md#3-pac-e-situazione-di-apertura).
+Dopo la prima operazione, titolo, mese iniziale e saldi di apertura diventano in sola lettura. Un PAC è eliminabile soltanto se non contiene operazioni e non è collegato a una catena di prosecuzione. I campi e i relativi nomi tecnici sono descritti nella [struttura dati](struttura-dati.md#3-pac-e-situazione-di-apertura).
 
 ## 9. Incremento fisso e prosecuzione in un nuovo PAC
 
@@ -279,9 +281,9 @@ Si indica il nuovo incremento e il mese di decorrenza. Il PAC successore eredita
 - obiettivo cumulativo;
 - liquidità virtuale accumulata.
 
-Nell'MVP il passaggio è immediato: la decorrenza può essere nel mese corrente o in un mese passato compatibile con lo storico, mai in un mese futuro. Non sono previsti cambi programmati. La decorrenza deve essere successiva al mese di inizio del predecessore, all'eventuale ultimo mese coperto dal suo saldo di apertura e alla sua ultima rilevazione, quando presenti. Il mese di chiusura del predecessore è quello immediatamente precedente alla decorrenza.
+Nell'MVP il passaggio è immediato: la decorrenza può essere nel mese corrente o in un mese passato compatibile con lo storico, mai in un mese futuro. Non sono previsti cambi programmati. La decorrenza deve essere successiva al mese di inizio del predecessore, all'eventuale ultimo mese coperto dal suo saldo di apertura e al mese della sua ultima operazione, quando presenti. Il mese di chiusura del predecessore è quello immediatamente precedente alla decorrenza.
 
-L'obiettivo ereditato è la base di apertura del nuovo piano. Il nuovo incremento si applica ai suoi periodi successivi, mantenendo la continuità degli obiettivi. Anche eventuali mesi non rilevati devono essere considerati nel calendario del piano precedente fino alla chiusura.
+L'obiettivo ereditato è la base di apertura del nuovo piano. Il nuovo incremento si applica ai suoi periodi successivi, mantenendo la continuità degli obiettivi. Anche eventuali mesi non rilevati contano fino alla chiusura. Se una vendita ha già ridotto l’obiettivo con effetto dal primo mese del successore, il successore eredita la base ridotta e le applica il proprio incremento. Le vendite rimangono nello storico del PAC precedente.
 
 Il PAC precedente viene chiuso e rimane consultabile come storico. Tutte le sue registrazioni diventano in sola lettura, inclusa l'ultima. Il nuovo piano mantiene il collegamento con quello precedente.
 
@@ -291,9 +293,9 @@ L'apertura del successore non è un acquisto né un incremento della liquidità 
 
 ## 10. Modificabilità dello storico
 
-Nell'app è modificabile soltanto l'ultima registrazione in ordine cronologico di un PAC attivo.
+Nell’app è modificabile o eliminabile soltanto l’ultima operazione di un PAC attivo, comprese le vendite.
 
-- Gli unici campi modificabili sono il prezzo unitario e le quote effettivamente acquistate.
+- Per una rilevazione si possono correggere il prezzo unitario e le quote acquistate. Per una vendita si possono correggere prezzo, quantità, commissioni e scelta sull’obiettivo. La data di vendita resta fissa.
 - PAC, periodo e data del prezzo rimangono bloccati dopo il salvataggio; i risultati calcolati non sono modificabili direttamente.
 - Le registrazioni precedenti sono in sola lettura.
 - I PAC chiusi sono interamente in sola lettura.
@@ -310,9 +312,9 @@ Non vengono sostituite le quantità realmente acquistate nelle altre registrazio
 
 ### Eliminazione dell'ultima rilevazione
 
-È consentito eliminare soltanto l'ultima rilevazione in ordine cronologico di un PAC attivo, dopo una conferma esplicita nell'app. Le rilevazioni precedenti e quelle dei PAC chiusi non sono eliminabili.
+Una rilevazione si può eliminare se è l’ultima operazione del PAC attivo, dopo conferma nell’app.
 
-L'eliminazione ripristina quote possedute, capitale investito e liquidità virtuale ai saldi della rilevazione precedente oppure ai saldi di apertura, se non rimangono registrazioni. Il contributo della rilevazione eliminata alla liquidità virtuale viene quindi rimosso. Le rilevazioni precedenti non vengono ricalcolate.
+L'eliminazione ripristina quote possedute, capitale investito e liquidità virtuale ai saldi dell’operazione precedente oppure ai saldi di apertura, se non rimangono registrazioni. Il contributo della rilevazione eliminata alla liquidità virtuale viene quindi rimosso. Le rilevazioni precedenti non vengono ricalcolate.
 
 Il mese eliminato torna non rilevato: non equivale a una rilevazione con zero acquisti. Il calendario e la crescita dell'obiettivo rimangono invariati. La quotazione corrente del titolo e la relativa data rimangono invariate, anche se erano state aggiornate dalla rilevazione eliminata.
 
@@ -385,7 +387,7 @@ L'apertura crea soltanto il PAC: non genera una rilevazione fittizia, non increm
 
 ### Registrare una rilevazione mensile
 
-1. **Apertura dal PAC.** Titolo e piano sono già determinati. L'app verifica l'accesso e lo stato attivo del PAC, quindi recupera la posizione dall'ultima rilevazione oppure dal saldo di apertura. Non viene ancora salvata alcuna rilevazione.
+1. **Apertura dal PAC.** Titolo e piano sono già determinati. L'app verifica l'accesso e lo stato attivo del PAC, quindi recupera la posizione dall’ultima operazione oppure dal saldo di apertura. Non viene ancora salvata alcuna rilevazione.
 2. **Inserimento dei dati.** L'utente seleziona il periodo, inserisce il prezzo e verifica la data del prezzo precompilata con oggi. Il periodo rispetta il calendario di apertura ed è strettamente successivo all'ultima rilevazione salvata; prezzo e data sono validati secondo i vincoli concordati.
 3. **Anteprima VA.** L'app mostra posizione precedente, obiettivo del periodo, valore prima dell'acquisto, importo teorico VA, quote e controvalore proposti, segnalazioni e saldi risultanti. Il calcolo conserva la precisione richiesta prima degli arrotondamenti. L'anteprima non modifica né il PAC né la quotazione del titolo.
 4. **Conferma dell'eseguito.** L'utente conferma le quote effettivamente acquistate, precompilate con la proposta e modificabili prima del salvataggio; anche zero è valido. L'anteprima aggiorna controvalore effettivo e saldi risultanti usando tale quantità. Una quantità effettiva già confermata dall'utente non viene sostituita silenziosamente da una nuova proposta.
@@ -420,28 +422,28 @@ Se la rilevazione o la posizione di partenza cambiano dopo l'anteprima, il salva
 1. **Richiesta.** L'azione è disponibile soltanto sull'ultima rilevazione cronologica di un PAC attivo; il server verifica proprietario, stato e posizione del record anche al momento della richiesta.
 2. **Riepilogo degli effetti.** Il messaggio identifica periodo, prezzo, quote e controvalore della rilevazione e mostra i saldi attuali e quelli che rimarrebbero dopo l'eliminazione. Indica che il mese tornerà non rilevato e che l'operazione corregge i dati dell'app, senza annullare acquisti presso il broker.
 3. **Conferma e rilettura.** Dopo la conferma esplicita, il server rilegge lo stato in una transazione. Se il record o i saldi sono cambiati rispetto al riepilogo, chiede di verificare un nuovo riepilogo prima di procedere. Una rilevazione già eliminata non viene sostituita automaticamente con la nuova ultima riga come bersaglio dell'azione.
-4. **Eliminazione.** Se i vincoli sono ancora rispettati, elimina soltanto il record selezionato. I saldi correnti si leggono dalla rilevazione precedente oppure dall'apertura; il contributo virtuale eliminato non viene più conteggiato. `configuration_locked_at`, quotazione corrente e relativa data rimangono invariati.
-5. **Esito.** Si torna al dettaglio aggiornato del PAC. L'eventuale rilevazione precedente diventa la nuova ultima, mentre il periodo eliminato torna disponibile secondo il calendario e l'ordine di inserimento. Un PAC rimasto senza rilevazioni mostra nuovamente lo storico vuoto con i propri saldi iniziali.
+4. **Eliminazione.** Se i vincoli sono ancora rispettati, elimina soltanto il record selezionato. I saldi correnti si leggono dall’operazione precedente oppure dall’apertura; il contributo virtuale eliminato non viene più conteggiato. `configuration_locked_at`, quotazione corrente e relativa data rimangono invariati.
+5. **Esito.** Si torna al dettaglio aggiornato del PAC. L’eventuale operazione precedente diventa la nuova ultima. Il periodo eliminato torna disponibile secondo il calendario e l’ordine di inserimento. Il riepilogo torna al saldo iniziale solo se non rimangono operazioni.
 
-La chiusura del PAC o la comparsa di una rilevazione successiva prima della conferma impediscono l'eliminazione. Non è prevista un'eliminazione multipla che aggiri questi controlli; per recuperare un mese dimenticato si procede ogni volta dall'ultima rilevazione.
+La chiusura del PAC o la comparsa di un’operazione successiva prima della conferma impediscono l'eliminazione. Non è prevista un'eliminazione multipla che aggiri questi controlli; per recuperare un mese dimenticato si procede ogni volta dall’ultima operazione.
 
 ### Modificare la configurazione o eliminare un PAC
 
-La configurazione è modificabile soltanto per un PAC attivo senza rilevazioni, senza predecessore e con `configuration_locked_at` null. La selezione del titolo, il mese di inizio e la situazione di apertura possono essere corretti, compreso il passaggio fra partenza da zero e saldo iniziale. Proprietario, stato, collegamenti di prosecuzione e campi di blocco non sono modificabili dal modulo. L'incremento mensile rimane fisso fin dalla creazione: per variarlo si usa il successore oppure si elimina e ricrea un PAC quando ne ricorrono i requisiti.
+La configurazione è modificabile soltanto per un PAC attivo senza operazioni, senza predecessore e con `configuration_locked_at` null. La selezione del titolo, il mese di inizio e la situazione di apertura possono essere corretti, compreso il passaggio fra partenza da zero e saldo iniziale. Proprietario, stato, collegamenti di prosecuzione e campi di blocco non sono modificabili dal modulo. L'incremento mensile rimane fisso fin dalla creazione: per variarlo si usa il successore oppure si elimina e ricrea un PAC quando ne ricorrono i requisiti.
 
 1. **Modifica ammessa.** Il modulo mostra soltanto i campi consentiti e applica le medesime regole dell'apertura. Il riepilogo ricalcola obiettivo iniziale e primo mese registrabile dai dati corretti; non crea investimenti o quotazioni.
-2. **Salvataggio della configurazione.** Il server rilegge il PAC in una transazione e verifica nuovamente stato, assenza di rilevazioni e blocco. Se il piano è cambiato mentre il modulo era aperto, aggiorna il riepilogo conservando gli input oppure rifiuta l'operazione se è diventata non consentita. Non azzera un blocco già impostato e non sovrascrive una modifica concorrente. Il salvataggio aggiorna soltanto la configurazione ammessa, senza creare rilevazioni o aggiornare il titolo.
-3. **Richiesta di eliminazione del PAC.** È consentita soltanto per un PAC attivo senza rilevazioni e senza alcun collegamento di prosecuzione, né predecessore né successore. Una conferma identifica il piano tramite ticker, inizio e incremento e chiarisce che verranno rimossi il piano e i suoi eventuali saldi di apertura, mentre il titolo rimarrà nel catalogo.
-4. **Eliminazione confermata.** Il server rilegge e verifica i requisiti nella transazione, eliminando soltanto il PAC selezionato. Se nel frattempo è comparsa una rilevazione o è cambiato il piano, non applica la vecchia conferma. Titolo, quotazione e altri PAC restano invariati. Dopo il successo si torna all'elenco dei PAC o alla dashboard.
+2. **Salvataggio della configurazione.** Il server rilegge il PAC in una transazione e verifica nuovamente stato, assenza di operazioni e blocco. Se il piano è cambiato mentre il modulo era aperto, aggiorna il riepilogo conservando gli input oppure rifiuta l'operazione se è diventata non consentita. Non azzera un blocco già impostato e non sovrascrive una modifica concorrente. Il salvataggio aggiorna soltanto la configurazione ammessa, senza creare rilevazioni o aggiornare il titolo.
+3. **Richiesta di eliminazione del PAC.** È consentita soltanto per un PAC attivo senza operazioni e senza alcun collegamento di prosecuzione, né predecessore né successore. Una conferma identifica il piano tramite ticker, inizio e incremento e chiarisce che verranno rimossi il piano e i suoi eventuali saldi di apertura, mentre il titolo rimarrà nel catalogo.
+4. **Eliminazione confermata.** Il server rilegge e verifica i requisiti nella transazione, eliminando soltanto il PAC selezionato. Se nel frattempo è comparsa un’operazione o è cambiato il piano, non applica la vecchia conferma. Titolo, quotazione e altri PAC restano invariati. Dopo il successo si torna all'elenco dei PAC o alla dashboard.
 
-L'eliminazione resta ammessa per un PAC autonomo rimasto senza rilevazioni anche se `configuration_locked_at` è valorizzato: tale campo impedisce di riscrivere la configurazione, ma non aggiunge un divieto di cancellazione ai requisiti già concordati. I PAC chiusi e quelli appartenenti a una catena non sono eliminabili da questo flusso.
+L'eliminazione resta ammessa per un PAC autonomo rimasto senza operazioni anche se `configuration_locked_at` è valorizzato: tale campo impedisce di riscrivere la configurazione, ma non aggiunge un divieto di cancellazione ai requisiti già concordati. I PAC chiusi e quelli appartenenti a una catena non sono eliminabili da questo flusso.
 
 ### Creare un PAC successore
 
 1. **Accesso dal predecessore.** L'utente apre **Crea nuovo PAC da questo** da un proprio PAC attivo che non abbia già un successore. Il titolo e il proprietario sono ereditati e non sono selezionabili liberamente nel nuovo piano.
-2. **Incremento e decorrenza.** L'utente indica il nuovo incremento positivo e il mese di decorrenza. Il mese deve essere successivo al mese di inizio del predecessore, all'eventuale `opening_period` e all'ultima rilevazione del predecessore. Deve inoltre essere uguale o precedente al mese corrente. Il modulo può precompilare il mese corrente quando valido; altrimenti mostra il primo periodo compatibile e spiega se occorre attendere quel mese. Non crea un passaggio programmato con decorrenza futura.
-3. **Calcolo dell'apertura.** Il server determina il mese di chiusura come il mese precedente alla decorrenza. Quote, capitale investito e liquidità virtuale derivano dall'ultima rilevazione del predecessore oppure dai suoi saldi iniziali. L'obiettivo ereditato è quello previsto dal calendario del predecessore alla chiusura: parte dall'obiettivo di apertura e aggiunge gli incrementi maturati fino a quel mese, compresi quelli dei mesi non rilevati. Nessun mese mancante genera acquisti o contributi virtuali fittizi.
-4. **Riepilogo e conferma.** La vista mostra vecchio e nuovo incremento, chiusura e decorrenza, quote/capitale/liquidità trasferiti, obiettivo ereditato e obiettivo del primo mese del successore. Specifica che la conferma chiude subito il predecessore rendendo anche la sua ultima rilevazione non più modificabile o eliminabile. Il riepilogo non modifica i saldi e non crea record.
+2. **Incremento e decorrenza.** L'utente indica il nuovo incremento positivo e il mese di decorrenza. Il mese deve essere successivo al mese di inizio del predecessore, all'eventuale `opening_period` e al mese dell’ultima operazione del predecessore. Deve inoltre essere uguale o precedente al mese corrente. Il modulo può precompilare il mese corrente quando valido; altrimenti mostra il primo periodo compatibile e spiega se occorre attendere quel mese. Non crea un passaggio programmato con decorrenza futura.
+3. **Calcolo dell'apertura.** Il server determina il mese di chiusura come il mese precedente alla decorrenza. Quote e costo derivano dall’ultima operazione del predecessore o dal saldo iniziale. La liquidità virtuale deriva dall’ultima rilevazione o dal saldo iniziale. L’obiettivo ereditato usa il calendario maturato del predecessore e tiene conto delle riduzioni confermate. Nessun mese mancante genera acquisti o contributi virtuali fittizi.
+4. **Riepilogo e conferma.** La vista mostra vecchio e nuovo incremento, chiusura e decorrenza, quote/capitale/liquidità trasferiti, obiettivo ereditato e obiettivo del primo mese del successore. Specifica che la conferma chiude subito il predecessore rendendo anche la sua ultima operazione non più modificabile o eliminabile. Il riepilogo non modifica i saldi e non crea record.
 5. **Salvataggio atomico.** Dopo conferma il server rilegge il predecessore e ne verifica accesso, stato, assenza di successore, periodi e saldi. Se la base è cambiata, aggiorna il riepilogo prima di procedere; se i requisiti non valgono più, rifiuta l'operazione. Nella stessa transazione imposta `status = closed` e `closed_period` sul predecessore e crea il successore attivo con `previous_plan_id`, titolo e proprietario ereditati, `start_period` uguale alla decorrenza, `opening_period` uguale alla chiusura e saldi/obiettivo ereditati. `configuration_locked_at` del successore è impostato subito. Un errore annulla l'intera operazione, senza lasciare un predecessore chiuso privo del successore appena richiesto.
 6. **Esito.** Si apre il dettaglio del nuovo PAC, con storico delle rilevazioni vuoto, saldi di apertura ereditati e collegamento al precedente. La prima nuova rilevazione è registrabile dalla decorrenza, con obiettivo pari all'obiettivo ereditato più il nuovo incremento. Il predecessore rimane consultabile con il proprio storico e i collegamenti della catena.
 
@@ -452,3 +454,18 @@ Due conferme concorrenti sullo stesso predecessore non possono creare diramazion
 ### Stato della progettazione dei flussi
 
 I flussi dell'MVP sono definiti: gestione di titoli e quotazioni, apertura del PAC, registrazione mensile, correzione ed eliminazione dell'ultima rilevazione, creazione del successore e configurazione o eliminazione del PAC nei casi consentiti. I flussi sono implementati e coperti dalle verifiche descritte nello stack tecnico. Importazione, esportazione, ripristino e cambi di incremento programmati per mesi futuri sono esclusi dall'MVP.
+
+## 14. Registrare una vendita
+
+Dal riepilogo di un PAC attivo con quote disponibili, scegli **Registra vendita**. La data parte da oggi. Inserisci il numero intero di **quote vendute**, il **prezzo per quota** e, se note, le **commissioni**, che partono da 0 €. La vendita deve essere successiva al saldo iniziale. Si aggiunge in coda allo storico e, a parità di data, conta l’ordine di salvataggio. La data di una vendita deve essere almeno pari alla data del prezzo e al mese dell’ultima rilevazione, oltre che alla data dell’ultima vendita.
+
+L’anteprima mostra il ricavo dopo le commissioni, il guadagno o la perdita stimati, le quote rimaste, il loro valore al prezzo di vendita e l’effetto sull’obiettivo. Il costo attribuito alle quote vendute è `costo prima della vendita × quote vendute / quote possedute prima della vendita`, arrotondato ai centesimi. Il **costo delle quote rimaste** è il costo precedente meno la parte attribuita alla vendita. In una vendita totale, tutto il costo residuo viene attribuito alle quote vendute e il PAC resta attivo. Il risultato stimato sottrae commissioni e costo attribuito al ricavo lordo, prima delle imposte.
+
+Per ogni vendita scegli una delle due opzioni:
+
+- **Mantieni l’obiettivo**, selezionata all’apertura di una nuova vendita. Il piano prosegue con il suo calendario.
+- **Riduci all’obiettivo più vicino**. L’app parte dall’obiettivo corrente e scende a gradini pari all’incremento mensile, fino al gradino non negativo più vicino al valore residuo calcolato con il prezzo di vendita. A parità sceglie il gradino più alto. Se il valore residuo raggiunge o supera l’obiettivo, l’obiettivo resta uguale. Se vendi tutte le quote, la riduzione porta l’obiettivo a 0 € per il mese della vendita e dal mese dopo riparte l’incremento.
+
+La riduzione vale dalla rilevazione del mese della vendita o dal mese successivo se la rilevazione è già salvata. Anteprima e storico distinguono la base ricalcolata dall’obiettivo effettivo della prima rilevazione interessata. Le rilevazioni salvate mantengono il proprio obiettivo effettivo. Una seconda vendita nello stesso mese ragiona sull’obiettivo risultante dalla scelta precedente, anche se la prossima rilevazione deve ancora applicarlo.
+
+Salva solo dopo aver verificato l’anteprima. **Correggi vendita** ed **Elimina vendita** sono disponibili nella riga espansa dell’ultima operazione, se è una vendita e il PAC è attivo. Eliminare la vendita ripristina la posizione e l’obiettivo precedenti. Il prezzo di vendita rimane nello storico della vendita e la quotazione condivisa continua a essere gestita dal suo flusso. Il ricavo resta nello storico e la liquidità virtuale continua a derivare dalle rilevazioni mensili.

@@ -1,6 +1,6 @@
 # Struttura dati di VA Tracker
 
-Stato: struttura concettuale, schema fisico e flussi applicativi dell'MVP concordati nel brainstorming. Lo schema fisico è descritto nella sezione 6 e tutti i flussi nella sezione 13 della specifica funzionale; modelli e migration del dominio non sono ancora implementati.
+Stato: schema dei PAC e delle rilevazioni implementato. La sezione 8 descrive la vendita manuale e la relazione con lo storico.
 
 ## 1. Entità principali
 
@@ -10,8 +10,9 @@ Stato: struttura concettuale, schema fisico e flussi applicativi dell'MVP concor
 | Titolo (`Instrument`) | Strumento condiviso tra più PAC e sede dell'ultima quotazione indicativa. |
 | PAC (`Plan`) | Piano con incremento mensile fisso, calendario, situazione di apertura e possibile collegamento al precedente. |
 | Rilevazione mensile (`Investment`) | Registrazione conclusa del mese, anche con zero quote acquistate, con prezzo storico e fotografia del calcolo. |
+| Vendita (`Sale`) | Eseguito manuale con data, quantità, ricavo, costo attribuito, saldi residui e scelta sull’obiettivo. |
 
-Le relazioni ordinarie saranno esplicite tramite chiavi esterne. Questa struttura non richiede relazioni polimorfiche.
+Le relazioni usano chiavi esterne. Questa struttura non richiede relazioni polimorfiche.
 
 ## 2. Titolo e quotazione condivisa
 
@@ -89,17 +90,17 @@ La relazione con il predecessore conserva la continuità del piano. Nella panora
 
 - Sono consentiti più PAC sullo stesso titolo, con incrementi, obiettivi e quantità indipendenti.
 - L'incremento mensile resta fisso: per cambiarlo si crea un PAC successore indicando il nuovo incremento e il mese di decorrenza.
-- Dopo la prima rilevazione, titolo, mese iniziale e saldi di apertura diventano in sola lettura.
-- Il blocco della configurazione è conservato anche se vengono successivamente eliminate tutte le rilevazioni, tramite `configuration_locked_at`.
-- Prima del blocco, un PAC attivo senza predecessore e senza rilevazioni può correggere titolo, inizio e situazione di apertura; l'obiettivo iniziale viene ricalcolato. L'incremento resta fisso anche in questa fase.
+- Dopo la prima operazione, titolo, mese iniziale e saldi di apertura diventano in sola lettura.
+- Il blocco della configurazione è conservato anche se vengono successivamente eliminate tutte le operazioni, tramite `configuration_locked_at`.
+- Prima del blocco, un PAC attivo senza predecessore e senza operazioni può correggere titolo, inizio e situazione di apertura; l'obiettivo iniziale viene ricalcolato. L'incremento resta fisso anche in questa fase.
 - Nel successore, titolo e saldi ereditati sono bloccati fin dalla creazione.
 - Un PAC può avere un solo successore: la catena di prosecuzione non ammette diramazioni.
-- Il successore entra in funzione con un passaggio immediato e decorrenza non futura, successiva a inizio, saldo di apertura e ultima rilevazione del predecessore quando presenti. La chiusura del predecessore è il mese precedente alla nuova decorrenza; non è previsto uno stato programmato.
-- Un PAC è eliminabile soltanto se non contiene rilevazioni e non è collegato a una catena di prosecuzione.
-- Un PAC attivo autonomo senza rilevazioni resta eliminabile anche se la configurazione era stata bloccata; il blocco impedisce la modifica della configurazione, non aggiunge un vincolo alla cancellazione del PAC vuoto.
+- Il successore entra in funzione con un passaggio immediato e decorrenza non futura, successiva a inizio, saldo di apertura e mese dell’ultima operazione del predecessore quando presenti. La chiusura del predecessore è il mese precedente alla nuova decorrenza; non è previsto uno stato programmato.
+- Un PAC è eliminabile soltanto se non contiene operazioni e non è collegato a una catena di prosecuzione.
+- Un PAC attivo autonomo senza operazioni resta eliminabile anche se la configurazione era stata bloccata; il blocco impedisce la modifica della configurazione, non aggiunge un vincolo alla cancellazione del PAC vuoto.
 - I PAC chiusi e tutte le loro rilevazioni sono in sola lettura.
 
-I saldi correnti si leggono dall'ultima rilevazione oppure dalla situazione di apertura quando non ci sono ancora registrazioni. Il valore indicativo corrente dei titoli usa invece l'ultima quotazione condivisa nell'anagrafica del titolo.
+Quote e costo correnti si leggono dall’ultima operazione o dal saldo di apertura. La liquidità virtuale si legge dall’ultima rilevazione o dal saldo di apertura. Il valore indicativo corrente dei titoli usa invece l'ultima quotazione condivisa nell'anagrafica del titolo.
 
 ## 4. Rilevazione mensile
 
@@ -125,7 +126,7 @@ Zero quote acquistate è un valore valido: il salvataggio conclude la rilevazion
 
 ### Dati automatici e fotografia del calcolo
 
-Le quote già possedute derivano dall'ultima rilevazione o dal saldo di apertura. L'obiettivo cumulativo deriva dal calendario e dall'incremento mensile del PAC. Valori dei titoli, importo teorico VA, quote e controvalore proposti, controvalore effettivo, incremento della liquidità virtuale e saldi risultanti sono calcolati automaticamente. L'anteprima mostra anche la segnalazione informativa sul range dell'investimento.
+Le quote possedute derivano dall’ultima operazione o dal saldo di apertura. L’obiettivo cumulativo deriva dal calendario, dall’incremento mensile e dalle eventuali riduzioni. Valori dei titoli, importo teorico VA, quote e controvalore proposti, controvalore effettivo, incremento della liquidità virtuale e saldi risultanti sono calcolati automaticamente. L'anteprima mostra anche la segnalazione informativa sul range dell'investimento.
 
 La rilevazione conserva gli input e la fotografia dei risultati necessari per leggere lo storico, fra cui:
 
@@ -142,15 +143,15 @@ La fotografia del calcolo è distinta dalla quotazione corrente condivisa sul ti
 
 ### Modifica dell'ultima rilevazione
 
-Soltanto l'ultima rilevazione in ordine cronologico di un PAC attivo è modificabile. Gli unici campi modificabili sono prezzo unitario e quote effettivamente acquistate; PAC, periodo e data del prezzo rimangono bloccati. I dati calcolati non sono modificabili direttamente.
+Se è l’ultima operazione di un PAC attivo, la rilevazione è modificabile. Gli unici campi modificabili sono prezzo unitario e quote effettivamente acquistate; PAC, periodo e data del prezzo rimangono bloccati. I dati calcolati non sono modificabili direttamente.
 
 La modifica parte dalla situazione precedente già nota e ricalcola i risultati e i saldi dell'ultima rilevazione, senza ricalcolare le rilevazioni pregresse. Il contributo alla liquidità virtuale viene sostituito, senza accumularlo una seconda volta. Le rilevazioni precedenti e tutte quelle dei PAC chiusi rimangono in sola lettura, come previsto dalla [specifica funzionale](funzionamento.md#10-modificabilità-dello-storico).
 
 ### Eliminazione dell'ultima rilevazione
 
-Soltanto l'ultima rilevazione in ordine cronologico di un PAC attivo è eliminabile, con conferma esplicita nell'app. Non sono eliminabili le rilevazioni precedenti né quelle di un PAC chiuso.
+Se è l’ultima operazione di un PAC attivo, la rilevazione è eliminabile, con conferma esplicita nell'app. Non sono eliminabili le rilevazioni precedenti né quelle di un PAC chiuso.
 
-I saldi correnti tornano a quelli della rilevazione precedente oppure ai saldi di apertura se non rimangono registrazioni: quote possedute, capitale investito e liquidità virtuale non comprendono più il contributo della rilevazione eliminata. Lo storico precedente non viene ricalcolato.
+I saldi correnti tornano a quelli dell’operazione precedente oppure ai saldi di apertura se non rimangono registrazioni: quote possedute, capitale investito e liquidità virtuale non comprendono più il contributo della rilevazione eliminata. Lo storico precedente non viene ricalcolato.
 
 Il periodo eliminato torna non rilevato e può essere nuovamente registrato nel rispetto dei vincoli del PAC. L'eliminazione non modifica il calendario degli obiettivi né prezzo e data della quotazione corrente condivisa sul titolo. È una correzione dei dati dell'applicazione, non una vendita o l'annullamento dell'acquisto presso il broker.
 
@@ -231,11 +232,11 @@ Le modalità di apertura sono rappresentate senza una tabella o un campo tipo ag
 
 Il vincolo che il mese di apertura non preceda l'inizio vale per il saldo iniziale di un PAC esistente, non per il successore, la cui apertura precede la nuova decorrenza. Non si aggiunge `next_plan_id`: il successore si individua tramite `previous_plan_id`.
 
-La creazione del successore è immediata e accetta soltanto una decorrenza non futura e successiva a `start_period`, `opening_period` e ultimo `investments.period` del predecessore quando presenti. Il predecessore chiude nel mese precedente alla decorrenza; il successore eredita la posizione e l'obiettivo maturato fino alla chiusura. Non sono necessari uno stato programmato, nuove tabelle o attività pianificate.
+La creazione del successore è immediata e accetta soltanto una decorrenza non futura e successiva a `start_period`, `opening_period` e mese dell’ultima operazione del predecessore quando presenti. Il predecessore chiude nel mese precedente alla decorrenza; il successore eredita la posizione e l'obiettivo maturato fino alla chiusura. Non sono necessari uno stato programmato, nuove tabelle o attività pianificate.
 
-`configuration_locked_at` viene impostato al primo salvataggio di una rilevazione oppure subito alla creazione di un successore. Non viene azzerato eliminando le rilevazioni. L'incremento mensile rimane fisso indipendentemente da questo campo.
+`configuration_locked_at` viene impostato al primo salvataggio di un’operazione oppure subito alla creazione di un successore. Non viene azzerato eliminando le operazioni. L'incremento mensile rimane fisso indipendentemente da questo campo.
 
-Non si duplicano su `plans` i saldi correnti di quote, capitale e liquidità virtuale: si leggono dall'ultima rilevazione o dai campi di apertura. Per un PAC chiuso, i saldi e le valorizzazioni storiche restano consultabili senza usare la quotazione corrente del titolo.
+I saldi correnti di quote, costo e liquidità virtuale sono derivati dallo storico e dai campi di apertura, senza duplicarli su `plans`. Per un PAC chiuso, i saldi e le valorizzazioni storiche restano consultabili senza usare la quotazione corrente del titolo.
 
 ### Tabella `investments`
 
@@ -283,7 +284,7 @@ L'indice composto delle rilevazioni serve anche alla ricerca dell'ultimo periodo
 Le regole che richiedono lo stato corrente o più record vengono applicate sul server, con rilettura dello stato e transazioni:
 
 - nuovo periodo successivo all'ultima rilevazione e compatibile con l'apertura;
-- modifica o eliminazione soltanto dell'ultima rilevazione cronologica di un PAC attivo;
+- modifica o eliminazione soltanto dell’ultima operazione di un PAC attivo;
 - rispetto del blocco permanente della configurazione e dell'incremento fisso;
 - impossibilità di cancellare PAC con rilevazioni o collegamenti di prosecuzione;
 - predecessore dello stesso proprietario e titolo, assenza di cicli e continuità dei periodi e dei saldi;
@@ -303,3 +304,18 @@ Tutti i flussi dell'MVP sono dettagliati nella sezione 13 della specifica funzio
 Importazione, esportazione e ripristino dei dati tramite l'applicazione saranno ripresi dopo l'MVP; i relativi formati e flussi non sono decisioni necessarie per implementare il primo MVP. Il backup tecnico del database resta separato dalle funzionalità applicative di esportazione e ripristino.
 
 Lo schema dell’MVP è implementato nelle migration del 12 novembre 2026. I test verificano su SQLite unicità, chiavi esterne restrittive, interi effettivi, date valide, arrotondamenti e continuità dei saldi. I timestamp tecnici `created_at` e `updated_at` seguono la convenzione nullable di Laravel; i campi di dominio mantengono la nullabilità indicata nelle tabelle.
+
+## 8. Vendita manuale
+
+La tabella `sales` appartiene a `plans` attraverso `plan_id`. La chiave restrittiva `after_investment_id`, facoltativa, identifica l’ultima rilevazione esistente quando la vendita entra nello storico. Le vendite con lo stesso riferimento sono ordinate per identificativo. La combinazione consente di ricostruire l’ordine anche per più vendite nello stesso giorno e per una rilevazione e una vendita nello stesso mese. Rimane il vincolo di unicità della rilevazione per PAC e mese.
+
+| Campi | Contenuto |
+| --- | --- |
+| `sold_on`, `unit_price`, `sold_quantity`, `fees` | Giorno di vendita, prezzo in milionesimi di euro, numero intero di quote e commissioni in centesimi. |
+| `gross_proceeds`, `net_proceeds`, `sold_cost`, `realized_result` | Ricavo lordo e dopo le commissioni, costo medio attribuito, guadagno o perdita stimati. Gli importi sono in centesimi e il risultato può essere negativo. |
+| `quantity_after`, `cost_after`, `remaining_value` | Quote rimaste, costo residuo e valore delle quote rimaste al prezzo di vendita. |
+| `reduce_target`, `target_before`, `target_after`, `target_effective_period` | Scelta esplicita, obiettivi riferiti al mese della vendita e primo mese di applicazione. Il periodo è nullo se non c’è riduzione effettiva. |
+
+`invested_amount_after` nelle rilevazioni successive contiene il costo delle quote possedute, partendo dal costo residuo dopo l’ultima operazione. I saldi delle rilevazioni già salvate restano consultabili. Il costo attribuito viene calcolato sulla proporzione esatta e arrotondato una sola volta. L’eventuale frazione di centesimo resta assorbita nel costo residuo.
+
+Creazione, correzione e rimozione verificano proprietario, stato e ordine delle operazioni. Le scritture che possono modificare la posizione serializzano l’accesso al PAC in transazione. Il salvataggio verifica sullo stato corrente l’anteprima vista dall’utente. La migrazione aggiunge la tabella e lascia utilizzabili tutti i PAC e le rilevazioni esistenti.

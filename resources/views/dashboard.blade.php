@@ -36,7 +36,7 @@
                         <dd class="metric mt-1 break-words">{{ \App\Support\Decimal::formatEuro($totalValue) }}</dd>
                     </div>
                     <div class="min-w-0 border-t border-line pt-4 sm:border-t-0 sm:px-4 sm:pt-0">
-                        <dt class="text-sm font-medium text-muted">Capitale investito</dt>
+                        <dt class="text-sm font-medium text-muted">Costo delle quote possedute</dt>
                         <dd class="mt-1 text-xl font-semibold break-words tabular-nums">{{ \App\Support\Decimal::formatEuro($totalInvested) }}</dd>
                     </div>
                     <div class="min-w-0 border-t border-line pt-4 sm:border-t-0 sm:pl-4 sm:pt-0">

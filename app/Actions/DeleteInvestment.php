@@ -8,7 +8,6 @@ use App\Models\Investment;
 use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class DeleteInvestment
@@ -20,21 +19,10 @@ class DeleteInvestment
     public function handle(User $user, Investment $investment, string $expectedFingerprint): void
     {
         DB::transaction(function () use ($user, $investment, $expectedFingerprint): void {
-            $currentInvestment = Investment::query()->find($investment->getKey());
-
-            if (! $currentInvestment) {
-                throw ValidationException::withMessages(['investment' => 'La rilevazione non è più disponibile.']);
-            }
-
-            $plan = Plan::query()->find($currentInvestment->plan_id);
-
-            if (! $plan) {
-                throw ValidationException::withMessages(['investment' => 'Il PAC della rilevazione non è più disponibile.']);
-            }
-
-            $plan = $this->ownedPlan($user, $plan);
+            // Lock before any read can establish a stale snapshot on MySQL.
+            $plan = $this->ownedPlan($user, (int) $investment->plan_id, lock: true);
             $this->assertActive($plan);
-            $currentInvestment = $this->assertLatestInvestment($plan, $currentInvestment);
+            $currentInvestment = $this->assertLatestInvestment($plan, $investment);
 
             if (! hash_equals($expectedFingerprint, self::fingerprint($plan, $currentInvestment))) {
                 $this->fingerprintMismatch();

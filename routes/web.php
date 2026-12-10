@@ -7,6 +7,7 @@ use App\Livewire\InvestmentForm;
 use App\Livewire\PlanDetail;
 use App\Livewire\PlanForm;
 use App\Livewire\QuoteForm;
+use App\Livewire\SaleForm;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -27,6 +28,9 @@ Route::middleware('auth')->group(function (): void {
     Route::livewire('/pac/{plan}/investimento', InvestmentForm::class)->whereNumber('plan')->name('investments.create');
     Route::livewire('/pac/{plan}/investimento/{investment}', InvestmentForm::class)
         ->whereNumber(['plan', 'investment'])->name('investments.edit');
+    Route::livewire('/pac/{plan}/vendita', SaleForm::class)->whereNumber('plan')->name('sales.create');
+    Route::livewire('/pac/{plan}/vendita/{sale}', SaleForm::class)
+        ->whereNumber(['plan', 'sale'])->scopeBindings()->name('sales.edit');
 
     Route::get('/instruments', [PortfolioController::class, 'instruments'])->name('instruments.index');
     Route::livewire('/instruments/nuovo', InstrumentForm::class)->name('instruments.create');

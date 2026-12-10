@@ -19,7 +19,7 @@
             @php
                 $links = [
                     ['dashboard', ['dashboard'], 'overview', 'Panoramica'],
-                    ['plans.index', ['plans.*', 'investments.*'], 'plans', 'PAC'],
+                    ['plans.index', ['plans.*', 'investments.*', 'sales.*'], 'plans', 'PAC'],
                     ['instruments.index', ['instruments.*', 'quotes.*'], 'instruments', 'Titoli'],
                 ];
             @endphp
@@ -32,7 +32,9 @@
                 @endforeach
             </nav>
 
-            <x-ui.logout class="mt-auto hidden border-t border-white/15 pt-3 lg:block" />
+            <footer class="mt-auto hidden border-t border-white/15 pt-3 lg:block">
+                <x-ui.logout />
+            </footer>
         </aside>
 
         <main id="contenuto" tabindex="-1" class="app-content">

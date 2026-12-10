@@ -2,11 +2,11 @@
 
 Dashboard personale per tracciare piani di accumulo in value averaging (VA).
 
-Il progetto registra gli investimenti effettuati, calcola le quantità proposte dal VA e confronta il valore dei titoli con un obiettivo mensile cumulativo. Non prevede vendite: gli importi teorici negativi alimentano un contatore di **liquidità virtuale**, separato dal patrimonio e dai calcoli delle rate successive.
+Il progetto registra acquisti e vendite effettuati, calcola le quantità da acquistare proposte dal VA e confronta il valore dei titoli con un obiettivo mensile cumulativo. La vendita è manuale e può ridurre l’obiettivo. Gli importi teorici VA negativi alimentano la **liquidità virtuale**.
 
 ## Stato del progetto
 
-Il repository contiene il backend Laravel e l’interfaccia Blade, Livewire e Tailwind CSS. L’app permette di consultare i PAC, gestire titoli e quotazioni e registrare gli acquisti mensili con un’anteprima del calcolo.
+Il repository contiene il backend Laravel e l’interfaccia Blade, Livewire e Tailwind CSS. L’app permette di consultare i PAC, gestire titoli e quotazioni e registrare le rilevazioni mensili e le [vendite manuali](docs/funzionamento.md#14-registrare-una-vendita) con un’anteprima del calcolo.
 
 ## Documentazione
 

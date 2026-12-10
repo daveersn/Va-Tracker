@@ -19,14 +19,14 @@ class DeletePlan
     public function handle(User $user, Plan $plan, string $expectedFingerprint): void
     {
         DB::transaction(function () use ($user, $plan, $expectedFingerprint): void {
-            $current = $this->ownedPlan($user, $plan);
+            $current = $this->ownedPlan($user, $plan, lock: true);
 
             if (! hash_equals($expectedFingerprint, $current->stateFingerprint())) {
                 $this->fingerprintMismatch();
             }
 
             if (! $current->deletable()) {
-                throw ValidationException::withMessages(['plan' => 'Puoi eliminare soltanto un PAC attivo senza rilevazioni e senza collegamenti di prosecuzione.']);
+                throw ValidationException::withMessages(['plan' => 'Puoi eliminare soltanto un PAC attivo senza operazioni e senza collegamenti di prosecuzione.']);
             }
 
             $current->delete();

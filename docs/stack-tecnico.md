@@ -50,7 +50,7 @@ I calcoli usano interi e controllo preventivo di overflow tramite `App\Support\D
 
 Lo sviluppo locale usa SQLite; la produzione usa MySQL. Eloquent e le migration Laravel gestiscono la persistenza. Lo [schema fisico concordato](struttura-dati.md#6-schema-fisico-dellmvp) usa le tabelle `instruments`, `plans` e `investments` insieme a `users` e alle tabelle tecniche.
 
-Lo schema applica chiavi esterne restrittive, ticker univoco, unicità di PAC/periodo e del successore, indici per le query principali e controlli locali ai record. `plans.configuration_locked_at` conserva il blocco della configurazione. I saldi correnti si ricavano dall'ultima rilevazione o dall'apertura, evitando duplicazioni su `plans`. Le registrazioni conservano le fotografie dei risultati, incluse le segnalazioni determinate prima dell'arrotondamento.
+Lo schema applica chiavi esterne restrittive, ticker univoco, unicità di PAC/periodo e del successore, indici per le query principali e controlli locali ai record. `plans.configuration_locked_at` conserva il blocco della configurazione. Quote e costo correnti si ricavano dall’ultima operazione o dall’apertura. La liquidità virtuale si ricava dall’ultima rilevazione o dall’apertura. I saldi non sono duplicati su `plans`. Le registrazioni conservano le fotografie dei risultati, incluse le segnalazioni determinate prima dell'arrotondamento.
 
 Un eventuale passaggio tra database comprende schema, trasferimento dei dati e verifica dei saldi; non è la sola modifica della connessione. Il database locale e i dati personali restano fuori dal versionamento. Backup e ripristino tecnico sono distinti dalle funzioni applicative di esportazione.
 

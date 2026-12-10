@@ -38,8 +38,9 @@ class InvestmentForm extends Component
     {
         abort_unless((int) $plan->user_id === (int) auth()->id() && $plan->status === 'active', 404);
         $investment = $investment?->exists ? $investment : null;
-        $plan->load('latestInvestment');
-        abort_if($investment !== null && $plan->latestInvestment?->getKey() !== $investment->getKey(), 404);
+        $plan->load(['latestInvestment', 'latestSale']);
+        $latest = $plan->latestOperation();
+        abort_if($investment !== null && (! $latest instanceof Investment || ! $latest->is($investment)), 404);
 
         $this->plan = $plan;
         $this->investment = $investment;

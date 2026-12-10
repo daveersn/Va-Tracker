@@ -83,6 +83,10 @@ trait PlanConfiguration
             $values['opening_invested_amount'] = $this->money((string) ($data['opening_invested_amount'] ?? ''), 'opening_invested_amount');
             $values['opening_target_amount'] = $target;
             $values['opening_virtual_liquidity'] = $this->money((string) ($data['opening_virtual_liquidity'] ?? ''), 'opening_virtual_liquidity');
+
+            if ($values['opening_quantity'] === 0 && $values['opening_invested_amount'] > 0) {
+                throw ValidationException::withMessages(['opening_invested_amount' => 'Indica 0 come costo se non possiedi quote.']);
+            }
         } elseif ($data['opening_mode'] === 'zero') {
             foreach (['opening_quantity', 'opening_invested_amount', 'opening_virtual_liquidity'] as $field) {
                 if (isset($input[$field]) && $input[$field] !== '' && $input[$field] !== '0' && $input[$field] !== 0 && $input[$field] !== '0.00') {

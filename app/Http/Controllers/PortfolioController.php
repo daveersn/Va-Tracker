@@ -20,7 +20,7 @@ class PortfolioController extends Controller
         return view('plans.index', [
             ...$portfolio->forUser($request->user()),
             'closedPlans' => Plan::query()->whereBelongsTo($request->user())->where('status', 'closed')
-                ->with(['instrument', 'latestInvestment'])->orderByDesc('closed_period')->orderByDesc('id')->get(),
+                ->with(['instrument', 'latestInvestment', 'latestSale'])->orderByDesc('closed_period')->orderByDesc('id')->get(),
         ]);
     }
 

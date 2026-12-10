@@ -29,10 +29,11 @@ trait SuccessorState
             (string) $plan->start_period->toDateString(),
             $plan->opening_period?->toDateString() ?? '',
             $latest?->period->toDateString() ?? '',
+            $plan->latestSale?->period()->toDateString() ?? '',
         );
 
         if ($startPeriod <= $lowerBound) {
-            throw ValidationException::withMessages(['start_period' => 'La decorrenza deve seguire l’inizio, il saldo di apertura e l’ultima rilevazione del PAC.']);
+            throw ValidationException::withMessages(['start_period' => 'La decorrenza deve seguire l’inizio, il saldo di apertura e l’ultima operazione del PAC.']);
         }
 
         if ($startPeriod > CarbonImmutable::now()->startOfMonth()->toDateString()) {
@@ -43,8 +44,7 @@ trait SuccessorState
         [$quantity, $investedAmount, $virtualLiquidity] = $this->positionBefore($plan);
 
         try {
-            $targetAmount = $plan->targetFor($closedPeriod);
-            Decimal::add($targetAmount, $monthlyIncrement);
+            $targetAmount = $plan->targetBeforeIncrementFor($startPeriod);
         } catch (\OverflowException) {
             throw ValidationException::withMessages(['start_period' => 'L’obiettivo maturato supera i limiti numerici supportati.']);
         }

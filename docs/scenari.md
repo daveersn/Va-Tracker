@@ -159,3 +159,21 @@ L'utente crea un successore con decorrenza novembre 2026 e incremento di 1.000 e
 - una sola posizione corrente conteggiata nei totali, tramite il successore.
 
 Nella stessa data operativa, una decorrenza a dicembre 2026 viene rifiutata perché futura. Una decorrenza a settembre viene rifiutata perché quel mese è già rilevato nel predecessore. Se il predecessore cambia dopo il riepilogo, occorre verificarne uno aggiornato prima di procedere; una seconda conferma non può creare un altro successore.
+
+## 13. Vendita di 20 quote SWDA
+
+Il PAC parte da 150 quote con un costo di 15.984,65 €. A dicembre 2026 l’obiettivo è 20.200 €, con un incremento mensile di 350 €. Si vendono 20 quote a 123 €.
+
+| Voce | Importo |
+| --- | ---: |
+| Ricavo lordo | 2.460,00 € |
+| Costo attribuito alle 20 quote | 2.131,29 € |
+| Guadagno stimato, senza commissioni | 328,71 € |
+| Costo delle 130 quote rimaste | 13.853,36 € |
+| Valore delle 130 quote al prezzo di vendita | 15.990,00 € |
+
+Con commissioni di 5 €, il ricavo dopo le commissioni è 2.455,00 € e il guadagno stimato è 323,71 €.
+
+Se scegli di mantenere l’obiettivo, a gennaio è di 20.550 €. Se scegli di ridurlo, il gradino più vicino a 15.990 € è 16.000 €. Una rilevazione di dicembre ancora da registrare usa 16.000 € e parte da 130 quote. Se dicembre è già registrato, conserva i 20.200 € nello storico. In entrambi i casi a gennaio l’obiettivo ridotto è 16.350 €.
+
+Se da gennaio prosegui con un nuovo PAC e un incremento di 400 €, il successore parte dalle 130 quote, assume 16.000 € come base iniziale e applica il suo primo incremento per arrivare a 16.400 €. Nello storico della vendita rimangono gli importi e la scelta sull’obiettivo.

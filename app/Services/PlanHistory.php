@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Investment;
 use App\Models\Plan;
+use App\Models\Sale;
 use App\Models\User;
 use App\Support\Decimal;
 use Carbon\CarbonImmutable;
@@ -20,7 +21,9 @@ class PlanHistory
      *     investments: Collection<int, Investment>,
      *     monthlyHistory: list<array{period: string, target: int, actual: ?int, investment: ?Investment}>,
      *     latestInvestment: ?Investment,
+     *     operations: list<Investment|Sale>,
      *     quote: ?string,
+     *     usesSalePrice: bool,
      *     quoteDate: ?CarbonInterface,
      *     marketValue: ?int,
      *     target: ?int
@@ -29,26 +32,53 @@ class PlanHistory
     public function forUser(User $user, int $planId): array
     {
         $plan = Plan::query()->whereBelongsTo($user)
-            ->with(['instrument', 'investments', 'latestInvestment', 'previousPlan', 'successor.instrument'])
+            ->with(['instrument', 'investments', 'latestInvestment', 'latestSale', 'sales', 'previousPlan', 'successor.instrument'])
             ->findOrFail($planId);
 
         $currentPeriod = now()->startOfMonth()->toDateString();
         $closed = $plan->status === 'closed';
         $latestInvestment = $plan->latestInvestment;
-        $quote = $closed ? $latestInvestment?->unit_price : $plan->instrument->latest_price;
-        $quoteDate = $closed ? $latestInvestment?->price_date : $plan->instrument->latest_price_date;
+        $latestSale = $plan->latestSale;
+        $usesSalePrice = $closed && $latestSale !== null && (
+            $latestInvestment === null
+            || $latestSale->sold_on->gt($latestInvestment->price_date)
+            || ($latestSale->sold_on->eq($latestInvestment->price_date) && $latestSale->follows($latestInvestment))
+        );
+        $quote = match (true) {
+            $usesSalePrice => $latestSale->unit_price,
+            $closed => $latestInvestment?->unit_price,
+            default => $plan->instrument->latest_price,
+        };
+        $quoteDate = match (true) {
+            $usesSalePrice => $latestSale->sold_on,
+            $closed => $latestInvestment?->price_date,
+            default => $plan->instrument->latest_price_date,
+        };
         $quantity = $plan->quantity();
         $marketValue = $quantity === 0 ? 0 : ($quote === null ? null : Decimal::value($quantity, Decimal::price($quote)));
         $targetPeriod = $closed ? $plan->closed_period->toDateString() : $currentPeriod;
         $hasStarted = $targetPeriod >= $plan->start_period->toDateString()
             && ($plan->opening_period === null || $targetPeriod >= $plan->opening_period->toDateString());
 
+        $investments = $plan->investments->sortByDesc(fn (Investment $investment): string => $investment->period->toDateString())->values();
+        $salesByInvestment = $plan->sales->groupBy('after_investment_id');
+        $operations = [];
+
+        foreach ($investments as $investment) {
+            array_push($operations, ...($salesByInvestment->get($investment->getKey()) ?? []));
+            $operations[] = $investment;
+        }
+
+        array_push($operations, ...($salesByInvestment->get('') ?? []));
+
         return [
             'plan' => $plan,
-            'investments' => $plan->investments->sortByDesc(fn (Investment $investment): string => $investment->period->toDateString())->values(),
+            'operations' => $operations,
+            'investments' => $investments,
             'monthlyHistory' => $this->monthlyHistory($plan, substr($currentPeriod, 0, 7)),
             'latestInvestment' => $latestInvestment,
             'quote' => $quote,
+            'usesSalePrice' => $usesSalePrice,
             'quoteDate' => $quoteDate,
             'marketValue' => $marketValue,
             'target' => $hasStarted ? $plan->targetFor($targetPeriod) : null,
@@ -81,7 +111,7 @@ class PlanHistory
 
             $history[] = [
                 'period' => $period,
-                'target' => $plan->targetFor($month->toDateString()),
+                'target' => $investment === null ? $plan->targetFor($month->toDateString()) : (int) $investment->getRawOriginal('target_amount'),
                 'actual' => $valueBeforePurchase === null ? null : (int) $valueBeforePurchase,
                 'investment' => $investment,
             ];

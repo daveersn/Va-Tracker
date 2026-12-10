@@ -60,7 +60,7 @@
                     <div wire:key="opening-balances" class="grid gap-4 sm:grid-cols-2">
                         <x-ui.field name="opening_period" label="Ultimo mese coperto" type="month" wire:model="opening_period" placeholder="AAAA-MM" required />
                         <x-ui.field name="opening_quantity" label="Quote già possedute" wire:model="opening_quantity" inputmode="numeric" required />
-                        <x-ui.field name="opening_invested_amount" label="Capitale già investito" wire:model="opening_invested_amount" inputmode="decimal" suffix="€" required />
+                        <x-ui.field name="opening_invested_amount" label="Costo delle quote possedute" wire:model="opening_invested_amount" inputmode="decimal" suffix="€" required />
                         <x-ui.field name="opening_virtual_liquidity" label="Liquidità virtuale iniziale" wire:model="opening_virtual_liquidity" inputmode="decimal" suffix="€" hint="Inserisci 0 se non ne hai già registrata." required />
                     </div>
                 @endif

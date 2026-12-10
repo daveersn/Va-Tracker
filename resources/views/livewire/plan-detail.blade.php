@@ -8,6 +8,7 @@
         $plan->start_period->toDateString() > $period => 'not_started',
         default => 'covered',
     };
+    $firstSaleDate = $active && $plan->quantity() > 0 ? $plan->firstSaleDate() : null;
     $comparisonScale = $marketValue !== null && $target !== null ? max(1, $marketValue, $target) : null;
 @endphp
 
@@ -62,7 +63,7 @@
                 @endif
                 <dl class="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm sm:grid-cols-3">
                     <div class="flex min-w-0 flex-col justify-between gap-1">
-                        <dt class="text-muted">Capitale investito</dt>
+                        <dt class="text-muted">Costo delle quote rimaste</dt>
                         <dd class="text-base font-semibold break-words tabular-nums">{{ Decimal::formatEuro($plan->investedAmount()) }}</dd>
                     </div>
                     <div class="flex min-w-0 flex-col justify-between gap-1">
@@ -74,10 +75,19 @@
                         <dd class="text-base font-semibold break-words tabular-nums">{{ $plan->quantity() }}</dd>
                     </div>
                 </dl>
+                @if ($firstSaleDate !== null)
+                    <div class="mt-4 border-t border-line pt-3">
+                        @if ($firstSaleDate <= today()->toDateString())
+                            <a href="{{ route('sales.create', ['plan' => $plan]) }}" class="text-link">Registra vendita <x-ui.icon name="arrow-right" class="size-4" /></a>
+                        @else
+                            <p class="text-sm text-muted">Puoi registrare una vendita dal {{ \Carbon\CarbonImmutable::parse($firstSaleDate)->locale('it')->translatedFormat('j F Y') }}.</p>
+                        @endif
+                    </div>
+                @endif
             </section>
 
             <section class="panel panel-pad" aria-labelledby="quote-title">
-                <h2 id="quote-title" class="section-title">{{ $active ? 'Ultima quotazione' : 'Ultima quotazione registrata' }}</h2>
+                <h2 id="quote-title" class="section-title">{{ $usesSalePrice ? 'Prezzo dell’ultima vendita' : ($active ? 'Ultima quotazione' : 'Ultima quotazione registrata') }}</h2>
                 @if ($quote !== null)
                     <p class="mt-4 flex flex-wrap items-baseline gap-x-2">
                         <strong class="text-2xl font-semibold break-words tabular-nums">{{ Decimal::formatUnitPriceForDisplay($quote) }} €</strong>
@@ -109,16 +119,16 @@
             @else
                 <div class="panel divide-y divide-line overflow-clip">
                     @foreach (array_slice($historyRows, 0, 5) as $row)
-                        <x-ui.investment-history-row :$row :$plan :opening-period="$plan->opening_period?->format('Y-m')" :is-latest="$row['investment']?->id === $investmentId" :can-manage="$active && $investmentId !== null" />
+                        @include('livewire.partials.plan-history-row', ['row' => $row])
                     @endforeach
                     @if (count($historyRows) > 5)
                         <details>
                             <summary class="fold flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-brand sm:px-6">
-                                Mostra i mesi precedenti <x-ui.icon name="chevron" class="fold-icon size-4" />
+                                Mostra lo storico precedente <x-ui.icon name="chevron" class="fold-icon size-4" />
                             </summary>
                             <div class="divide-y divide-line border-t border-line">
                                 @foreach (array_slice($historyRows, 5) as $row)
-                                    <x-ui.investment-history-row :$row :$plan :opening-period="$plan->opening_period?->format('Y-m')" :is-latest="$row['investment']?->id === $investmentId" :can-manage="$active && $investmentId !== null" />
+                                    @include('livewire.partials.plan-history-row', ['row' => $row])
                                 @endforeach
                             </div>
                         </details>

@@ -27,7 +27,7 @@ class SaveInvestment
     public function handle(User $user, Plan $plan, array $input, string $expectedFingerprint, ?Investment $editing = null): Investment
     {
         return DB::transaction(function () use ($user, $plan, $input, $expectedFingerprint, $editing): Investment {
-            $currentPlan = $this->ownedPlan($user, $plan);
+            $currentPlan = $this->ownedPlan($user, $plan, lock: true);
             $this->assertActive($currentPlan);
             $currentEditing = null;
             $rules = [

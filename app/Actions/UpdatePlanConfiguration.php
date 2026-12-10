@@ -22,7 +22,7 @@ class UpdatePlanConfiguration
     public function handle(User $user, Plan $plan, array $input, string $expectedFingerprint): Plan
     {
         return DB::transaction(function () use ($user, $plan, $input, $expectedFingerprint): Plan {
-            $current = $this->ownedPlan($user, $plan);
+            $current = $this->ownedPlan($user, $plan, lock: true);
 
             if (! $current->configurationEditable()) {
                 throw ValidationException::withMessages(['plan' => 'La configurazione è bloccata perché il PAC è già iniziato o collegato a un altro piano.']);

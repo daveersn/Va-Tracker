@@ -34,7 +34,7 @@ class PortfolioOverview
         $period = now()->startOfMonth()->toDateString();
         $userPlans = Plan::query()->whereBelongsTo($user);
         $activePlans = (clone $userPlans)->where('status', 'active')
-            ->with(['instrument', 'latestInvestment'])
+            ->with(['instrument', 'latestInvestment', 'latestSale', 'currentTargetRevision'])
             ->orderBy('instrument_id')
             ->orderBy('start_period')
             ->orderBy('id')

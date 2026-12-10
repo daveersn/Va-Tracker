@@ -7,6 +7,7 @@ use App\Livewire\InvestmentForm;
 use App\Livewire\PlanDetail;
 use App\Livewire\PlanForm;
 use App\Livewire\QuoteForm;
+use App\Livewire\SaleForm;
 use App\Models\Instrument;
 use App\Models\Investment;
 use App\Models\Plan;
@@ -236,4 +237,121 @@ it('adds an instrument, updates its quote and returns to the relevant plan', fun
 
     $quoteForm->set('price_date', '2026-11-12')->call('save')->assertRedirect(route('plans.show', $plan));
     $this->assertDatabaseHas('instruments', ['id' => $instrument->id, 'latest_price' => 125000000, 'latest_price_date' => '2026-11-12']);
+});
+
+it('registers, corrects and removes a sale through the plan pages', function () {
+    $this->travelTo('2026-12-10 12:00:00');
+    $plan = Plan::factory()->create([
+        'start_period' => '2026-11-01',
+        'opening_period' => '2026-10-01',
+        'opening_quantity' => 150,
+        'opening_invested_amount' => 1_598_465,
+        'opening_target_amount' => 1_950_000,
+        'monthly_increment' => 35_000,
+    ]);
+    $other = User::factory()->create();
+    $create = route('sales.create', $plan);
+    $this->get($create)->assertRedirect(route('login'));
+    $this->actingAs($other)->get($create)->assertNotFound();
+    $this->actingAs($plan->user)->get($create)->assertOk()->assertSee('Registra vendita');
+
+    $form = Livewire::test(SaleForm::class, ['plan' => $plan])
+        ->set('sold_quantity', '151')->set('unit_price', '123,00')
+        ->call('calculate')->assertHasErrors('sold_quantity')
+        ->set('sold_quantity', '20')
+        ->set('reduce_target', '1')
+        ->call('calculate')->assertHasNoErrors()
+        ->assertSee('328,71 €')->assertSee('Obiettivo ridotto da 20.200,00 € a 16.000,00 €');
+    $this->assertDatabaseCount('sales', 0);
+    $form->set('fees', '5')->call('save')->assertHasErrors('expected_fingerprint')
+        ->call('calculate')->assertSee('323,71 €')
+        ->call('save')->assertHasNoErrors()->assertRedirect(route('plans.show', $plan));
+
+    $sale = $plan->sales()->sole();
+    $this->get(route('plans.show', $plan))->assertOk()
+        ->assertSee('Costo delle quote rimaste')->assertSee('13.853,36 €')
+        ->assertSee('2.455,00 €')->assertSee('Correggi vendita')->assertSee('Elimina vendita');
+    $this->get(route('sales.edit', [$plan, $sale]))->assertOk()->assertSee('Correggi vendita');
+    $this->actingAs($other)->get(route('sales.edit', [$plan, $sale]))->assertNotFound();
+    $this->actingAs($plan->user);
+
+    Livewire::test(SaleForm::class, ['plan' => $plan, 'sale' => $sale])
+        ->set('reduce_target', '0')
+        ->call('calculate')->assertSee('Obiettivo mantenuto.')->assertSee('Base di calcolo: 20.200,00 €')
+        ->call('save')->assertHasNoErrors()->assertRedirect(route('plans.show', $plan));
+    Livewire::test(PlanDetail::class, ['plan' => $plan->refresh()])
+        ->call('deleteSale')->assertHasNoErrors()->assertRedirect(route('plans.show', $plan));
+    $this->assertModelMissing($sale);
+    expect($plan->refresh()->quantity())->toBe(150);
+});
+
+it('shows the actual January target in both the sale preview and its saved history', function () {
+    $this->travelTo('2026-12-10 12:00:00');
+    $plan = Plan::factory()->create([
+        'start_period' => '2026-11-01',
+        'opening_period' => '2026-10-01',
+        'opening_quantity' => 150,
+        'opening_invested_amount' => 1_598_465,
+        'opening_target_amount' => 1_950_000,
+        'monthly_increment' => 35_000,
+    ]);
+    $observation = ['period' => '2026-12', 'unit_price' => '123', 'price_date' => '2026-12-10', 'purchased_quantity' => '0'];
+    $confirmed = PreviewInvestment::run($plan->user, $plan, $observation);
+    SaveInvestment::run($plan->user, $plan, $observation, $confirmed['fingerprint']);
+    $this->actingAs($plan->user);
+
+    Livewire::test(SaleForm::class, ['plan' => $plan->refresh()])
+        ->set('sold_quantity', '20')
+        ->set('unit_price', '123')
+        ->set('reduce_target', '1')
+        ->call('calculate')->assertHasNoErrors()
+        ->assertSee('gennaio 2027')->assertSee('16.350,00 €')
+        ->call('save')->assertHasNoErrors();
+
+    $this->get(route('plans.show', $plan))->assertOk()
+        ->assertSee('Obiettivo ridotto da 20.200,00 € a 16.000,00 €')
+        ->assertSee('gennaio 2027')->assertSee('16.350,00 €');
+    expect($plan->refresh()->targetFor('2026-12-01'))->toBe(2_020_000);
+});
+
+it('shows when a sale becomes available if the opening balance covers the current month', function () {
+    $this->travelTo('2026-12-10 12:00:00');
+    $plan = Plan::factory()->create([
+        'start_period' => '2026-11-01',
+        'opening_period' => '2026-12-01',
+        'opening_quantity' => 10,
+        'opening_invested_amount' => 100_000,
+        'opening_target_amount' => 150_000,
+    ]);
+    $this->actingAs($plan->user);
+
+    $this->get(route('plans.show', $plan))->assertOk()
+        ->assertDontSee('Registra vendita')
+        ->assertSee('Puoi registrare una vendita dal 1 gennaio 2027.');
+
+    $this->travelTo('2027-01-01 12:00:00');
+    $this->get(route('sales.create', $plan))->assertOk()->assertSee('min="2027-01-01"', escape: false);
+});
+
+it('hides sale management in an outdated detail after declining its stale deletion', function () {
+    $this->travelTo('2026-12-10 12:00:00');
+    $plan = Plan::factory()->create([
+        'start_period' => '2026-11-01',
+        'opening_period' => '2026-11-01',
+        'opening_quantity' => 10,
+        'opening_invested_amount' => 100_000,
+        'opening_target_amount' => 75_000,
+    ]);
+    $this->actingAs($plan->user);
+
+    Livewire::test(SaleForm::class, ['plan' => $plan])->set('sold_quantity', '1')->set('unit_price', '111')->call('calculate')->call('save');
+    $oldDetail = Livewire::test(PlanDetail::class, ['plan' => $plan->refresh()])
+        ->assertSee('Correggi vendita')->assertSee('Elimina vendita');
+    Livewire::test(SaleForm::class, ['plan' => $plan])->set('sold_quantity', '1')->set('unit_price', '112')->call('calculate')->call('save');
+
+    $oldDetail->call('deleteSale')->assertHasErrors('sale')
+        ->assertDontSee('Correggi vendita')->assertDontSee('Elimina vendita');
+
+    $this->assertDatabaseCount('sales', 2);
+    $this->get(route('plans.show', $plan))->assertOk()->assertSee('Correggi vendita')->assertSee('Elimina vendita');
 });
